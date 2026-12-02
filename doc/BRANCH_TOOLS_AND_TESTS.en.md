@@ -168,6 +168,57 @@ The LaTeX regex content and renderer templates are unchanged.
 
 Local verification: full Ruff check and format check pass; 91 Python tests pass
 with the same three skips, including a checkout without local config; both
-JavaScript test files pass. This is local verification, not yet a GitHub CI
-success. CI is to run through a separate draft PR for test/premerge-validation;
-main, the original feature branch and deployment workflows remain unchanged.
+JavaScript test files pass. GitHub CI on draft PR #37 at 6f38e89 also passes:
+Pytest run 46885494411, Ruff run 46885494466 and JUnit reporting. The downloaded
+JUnit artifact confirms 91 passes, three skips, zero failures or errors.
+Main, the original feature branch and deployment workflows remain unchanged.
+
+
+## 8. Full production-input build comparison — 2 December 2026
+
+This is a **local build comparison**, not a deployment or a full-site GitHub
+Actions run. Generator runtime 6f38e89 is compared with main b5d5ea6 using the
+same Python 3.14.4 environment to isolate code/input differences.
+
+Inputs are an unmodified export of content review/de/main at
+96350397332ab52780eb2cd122977181b1c71c62 (contents and toc), plus read-only copies
+of the two exact server catalogs consumed by the existing CI:
+
+| Catalog | SHA-256 |
+| --- | --- |
+| fragenkatalog_ch.json | 840cb0761f13ac568ce190502ae50fd7f8e8c4ea3b0973f827f8f9d2d8795c71 |
+| fragenkatalog_4pre.json | d879e2ea93b462224d0011077ad107743564a5f3aea210d6b6f0f117068f813c |
+
+The candidate with unchanged production inputs fails immediately because
+html/header-language-controls.html is absent. This confirms a real generation
+prerequisite, separate from the already fixed unit-test setup.
+
+The prepared local input adds only generator_extra_content/de from content
+commit 081abbcf04462e4a567f0d3ef34af8b8df0b320b. Its local build config also sets
+review_workflow:true to preserve the current German review controls. No content
+branch, server file, deployment route or production workflow is modified.
+
+| Check | main | Prepared candidate |
+| --- | --- | --- |
+| Full build exit code | 0 | 0 |
+| HTML pages | 1184 | 1184 |
+| Question search-index entries | 1787 | 1787 |
+| Text search-index entries | 93 | 93 |
+| Existing search validation script | pass | pass |
+| Diagnostic occurrences / distinct messages | 420 / 144 | 420 / 144 |
+
+The HTML filename sets and diagnostic counters are identical. Diagnostics
+concern source references/question metadata already present on main; no new
+warning/error appears. The homepage contains Werde Funkamateur!, review widgets
+and diff.html are present, and search uses the expected relative fetch paths.
+Authenticated backend behavior and browser appearance are not validated here.
+
+Before adopting this generator in the existing CI, supply the DE external
+resources in its content checkout and explicitly enable review_workflow.
+Do not merge and assume the current inputs/config alone are sufficient.
+The original merge branch and production deployment remain unchanged.
+
+Logs, exact local config, catalog hashes and comparison report are under
+orchestrator tmp/generator-premerge-validation/site-build-verification.json.
+Generated output is site-after/ there. No PDF, drawing rendering, translation
+or remote site publication was performed.
