@@ -308,3 +308,16 @@ listed above are retained. A new asset cache key delivers the restored files.
 The next design must distinguish detection, approved source correction and
 rendering implementation. Further rendering work requires an agreed specification.
 See `doc/FORMULA_EXPERIMENT_WITHDRAWAL.en.md` for the recovery references.
+
+
+## 8. Separate CI-validation branch — 2 December 2026
+
+The test/premerge-validation branch prepares test/CI compatibility fixes without
+changing the original merge branch. Renderer tests now receive explicit language
+fixtures and skipped external-data modules no longer require configuration at
+collection time. Ruff formatting/import adjustments follow existing project rules.
+For complexity, the existing question-data selection and metadata fallback are
+extracted from Build.__build_question into Build.__question_data, with identical
+rendered output across six legacy edge cases. No presentation policy, content,
+template, workflow trigger or deployment change is introduced. See the tools/test
+register for verification; GitHub CI is checked through a separate draft PR.

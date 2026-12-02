@@ -146,7 +146,28 @@ workflows unchanged.
 Full suite: **91 passed, 3 skipped**. The same result is verified from a fresh
 checkout with the six edited test files, no `config/config.json`, and neither
 `OHM_INPUT` nor `OHM_QUESTIONS_UPSTREAM` set. Python 3.14.4 / pinned pytest 8.4.1.
-Ruff passes on the six changed test files. Repository-wide Ruff issues reported
-by GitHub remain a separate next step; CI has not yet been rerun with these edits.
+Ruff passes on the six changed test files. Repository-wide preparation is
+described in section 7; GitHub CI results will be recorded after the remote run.
 Evidence: orchestrator `tmp/generator-premerge-validation/`, including
 `pytest-clean.xml`, `pytest-clean.log` and `unit-test-verification.json`.
+
+
+## 7. Isolated Ruff preparation — 2 December 2026
+
+In the same validation branch, apply the repository's pinned Ruff 0.15.12
+formatting and safe import ordering. Use tuples for multiple parameter names,
+make equal-length fixture zip strict, and remove an unused next_section value.
+No lint rules are disabled and no unsafe autofix is used.
+
+To satisfy C901, extract existing current/comparison/pruned question lookup and
+metadata fallback into Build.__question_data, preserving its branches and return
+values. Six end-to-end question-rendering scenarios (current, new, deleted,
+pruned-only, missing metadata and unknown question) are byte-identical before
+and after; diagnostics stay under orchestrator tmp/generator-premerge-validation.
+The LaTeX regex content and renderer templates are unchanged.
+
+Local verification: full Ruff check and format check pass; 91 Python tests pass
+with the same three skips, including a checkout without local config; both
+JavaScript test files pass. This is local verification, not yet a GitHub CI
+success. CI is to run through a separate draft PR for test/premerge-validation;
+main, the original feature branch and deployment workflows remain unchanged.

@@ -264,13 +264,13 @@ class FiftyOhmHtmlRenderer(HtmlRenderer):
         # Link to different section
         section = self.navigation.get_section(token.first)
         if section is None:
-            print(f'Error: [sec:{token.first}] not found.')
+            print(f"Error: [sec:{token.first}] not found.")
             return '<span class="text-danger"><b>SECTION NOT FOUND</b></span>'
         # FIXME: figure out how to deal with extra-editional links.
-        if section['class'] not in self.edition:
-            return f'<span class="cross-edition-link">{section.get('title')}</span>'
+        if section["class"] not in self.edition:
+            return f'<span class="cross-edition-link">{section.get("title")}</span>'
 
-        title = section.get('title')
+        title = section.get("title")
         return f'<a href="{self.edition}_{token.first}.html">{title}</a>'
 
     def render_question(self, token):
