@@ -97,7 +97,7 @@ node --test test/language-switch.test.cjs \
 popd >/dev/null
 ```
 
-## 5. Current test status
+## 5. Historical test status — 23 November 2026
 
 The complete Python run after withdrawal reports:
 
@@ -125,3 +125,28 @@ being removed from the suite. The before/after comparison and latest test logs
 are retained in the orchestration workspace under
 `tmp/generator-main-sync-20261121/`. Withdrawal verification is retained in
 `tmp/formula-withdrawal-20261123/`; the five remaining JavaScript checks also pass.
+
+
+## 6. Isolated pre-merge test repair — 2 December 2026
+
+Prepared on `test/premerge-validation`, based on `eaebf82`, separately from
+the merge branch. This test repair leaves runtime renderer code and GitHub
+workflows unchanged.
+
+- `test/conftest.py` supplies a minimal explicit German UI-label fixture.
+  Hierarchical picture/photo/table/slide tests pass those labels to the renderer.
+  Existing numbering and caption assertions remain intact.
+- Photo/picture tests also provide labels and resolve the helper's label token
+  in their expected output. No dependency on a sibling content checkout is added.
+- The two skipped external-data acceptance modules instantiate Config only
+  inside their data-reading helpers, rather than during module import. They no
+  longer require a local site configuration just to collect the test suite.
+  The existing three skipped cases remain skipped; none was added or removed.
+
+Full suite: **91 passed, 3 skipped**. The same result is verified from a fresh
+checkout with the six edited test files, no `config/config.json`, and neither
+`OHM_INPUT` nor `OHM_QUESTIONS_UPSTREAM` set. Python 3.14.4 / pinned pytest 8.4.1.
+Ruff passes on the six changed test files. Repository-wide Ruff issues reported
+by GitHub remain a separate next step; CI has not yet been rerun with these edits.
+Evidence: orchestrator `tmp/generator-premerge-validation/`, including
+`pytest-clean.xml`, `pytest-clean.log` and `unit-test-verification.json`.

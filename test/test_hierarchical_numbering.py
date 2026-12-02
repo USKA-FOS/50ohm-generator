@@ -6,7 +6,7 @@ from renderer.fifty_ohm_html_slide_renderer import FiftyOhmHtmlSlideRenderer
 
 
 @pytest.mark.html
-def test_hierarchical_picture_numbering():
+def test_hierarchical_picture_numbering(de_ui_labels):
     """Test that pictures get hierarchical numbers in format edition-chapter.section.counter"""
     markdown_text = """
 [picture:123:pic1:First picture]
@@ -19,7 +19,7 @@ Reference to first: [ref:pic1]
 Reference to second: [ref:pic2]
 """
 
-    renderer = FiftyOhmHtmlRenderer(edition="E", chapter="2", section="3")
+    renderer = FiftyOhmHtmlRenderer(ui_labels=de_ui_labels, edition="E", chapter="2", section="3")
     doc = mistletoe.Document(markdown_text)
 
     # First pass: collect figures
@@ -42,7 +42,7 @@ Reference to second: [ref:pic2]
 
 
 @pytest.mark.html
-def test_hierarchical_photo_numbering():
+def test_hierarchical_photo_numbering(de_ui_labels):
     """Test that photos get hierarchical numbers"""
     markdown_text = """
 [photo:789:photo1:First photo]
@@ -52,7 +52,7 @@ def test_hierarchical_photo_numbering():
 Reference: [ref:photo1]
 """
 
-    renderer = FiftyOhmHtmlRenderer(edition="N", chapter="1", section="2")
+    renderer = FiftyOhmHtmlRenderer(ui_labels=de_ui_labels, edition="N", chapter="1", section="2")
     doc = mistletoe.Document(markdown_text)
 
     renderer.collect_figures(doc)
@@ -68,7 +68,7 @@ Reference: [ref:photo1]
 
 
 @pytest.mark.html
-def test_hierarchical_table_numbering():
+def test_hierarchical_table_numbering(de_ui_labels):
     """Test that tables with names get hierarchical numbers"""
     markdown_text = """
 | Header 1 | Header 2 |
@@ -82,7 +82,7 @@ def test_hierarchical_table_numbering():
 Reference: [ref:table1]
 """
 
-    renderer = FiftyOhmHtmlRenderer(edition="A", chapter="3", section="1")
+    renderer = FiftyOhmHtmlRenderer(ui_labels=de_ui_labels, edition="A", chapter="3", section="1")
     doc = mistletoe.Document(markdown_text)
 
     renderer.collect_figures(doc)
@@ -98,7 +98,7 @@ Reference: [ref:table1]
 
 
 @pytest.mark.html
-def test_mixed_figure_types_share_counter():
+def test_mixed_figure_types_share_counter(de_ui_labels):
     """Test that pictures, photos, and tables share a single unified counter"""
     markdown_text = """
 [picture:1:pic1:Picture one]
@@ -114,7 +114,7 @@ def test_mixed_figure_types_share_counter():
 References: [ref:pic1], [ref:photo1], [ref:tab1], [ref:pic2]
 """
 
-    renderer = FiftyOhmHtmlRenderer(edition="E", chapter="5", section="2")
+    renderer = FiftyOhmHtmlRenderer(ui_labels=de_ui_labels, edition="E", chapter="5", section="2")
     doc = mistletoe.Document(markdown_text)
 
     renderer.collect_figures(doc)
@@ -135,7 +135,7 @@ References: [ref:pic1], [ref:photo1], [ref:tab1], [ref:pic2]
 
 
 @pytest.mark.slide
-def test_slide_renderer_adds_s_suffix():
+def test_slide_renderer_adds_s_suffix(de_ui_labels):
     """Test that slide renderer adds 'S' suffix to edition"""
     markdown_text = """
 [picture:1:pic1:Slide picture]
@@ -143,7 +143,7 @@ def test_slide_renderer_adds_s_suffix():
 Reference: [ref:pic1]
 """
 
-    renderer = FiftyOhmHtmlSlideRenderer(edition="E", chapter="2", section="1")
+    renderer = FiftyOhmHtmlSlideRenderer(ui_labels=de_ui_labels, edition="E", chapter="2", section="1")
     doc = mistletoe.Document(markdown_text)
 
     # Verify edition has S suffix
@@ -161,7 +161,7 @@ Reference: [ref:pic1]
 
 
 @pytest.mark.html
-def test_fallback_numbering_without_context():
+def test_fallback_numbering_without_context(de_ui_labels):
     """Test that numbering falls back to simple counter when context is missing"""
     markdown_text = """
 [picture:1:pic1:Picture]
@@ -170,7 +170,7 @@ Reference: [ref:pic1]
 """
 
     # No edition/chapter/section provided
-    renderer = FiftyOhmHtmlRenderer()
+    renderer = FiftyOhmHtmlRenderer(ui_labels=de_ui_labels)
     doc = mistletoe.Document(markdown_text)
 
     renderer.collect_figures(doc)
@@ -185,13 +185,13 @@ Reference: [ref:pic1]
 
 
 @pytest.mark.html
-def test_unresolved_reference():
+def test_unresolved_reference(de_ui_labels):
     """Test that references to non-existent figures show '?'"""
     markdown_text = """
 Reference to non-existent: [ref:nonexistent]
 """
 
-    renderer = FiftyOhmHtmlRenderer(edition="E", chapter="1", section="1")
+    renderer = FiftyOhmHtmlRenderer(ui_labels=de_ui_labels, edition="E", chapter="1", section="1")
     doc = mistletoe.Document(markdown_text)
 
     renderer.collect_figures(doc)
@@ -203,7 +203,7 @@ Reference to non-existent: [ref:nonexistent]
 
 
 @pytest.mark.html
-def test_table_without_name_not_numbered():
+def test_table_without_name_not_numbered(de_ui_labels):
     """Test that tables without names are not numbered"""
     markdown_text = """
 | Header 1 | Header 2 |
@@ -212,7 +212,7 @@ def test_table_without_name_not_numbered():
 [picture:1:pic1:Picture one]
 """
 
-    renderer = FiftyOhmHtmlRenderer(edition="E", chapter="1", section="1")
+    renderer = FiftyOhmHtmlRenderer(ui_labels=de_ui_labels, edition="E", chapter="1", section="1")
     doc = mistletoe.Document(markdown_text)
 
     renderer.collect_figures(doc)
