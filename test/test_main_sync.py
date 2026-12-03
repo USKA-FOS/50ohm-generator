@@ -1,4 +1,5 @@
 """Integration regressions for upstream class badges and optional pool input."""
+
 import json
 import runpy
 from pathlib import Path
@@ -35,7 +36,11 @@ def test_entrypoint_retains_localized_course_titles(monkeypatch, language):
     monkeypatch.setattr(src.build, "Build", lambda conf: builder)
     monkeypatch.setattr("sys.argv", ["build.py"])
     runpy.run_path(str(ROOT / "build.py"), run_name="__main__")
-    titles = {"de": "Upgrade-Kurs auf HB9", "fr": "Cours de mise à niveau vers HB9", "it": "Corso di aggiornamento a HB9"}
+    titles = {
+        "de": "Upgrade-Kurs auf HB9",
+        "fr": "Cours de mise à niveau vers HB9",
+        "it": "Corso di aggiornamento a HB9",
+    }
     calls = builder.build_unified_edition.call_args_list
     assert [call.args[1] for call in calls] == ["A", "NE", "NEA"]
     assert calls[0].args[2] == titles[language]
@@ -49,7 +54,16 @@ def test_badges_numbering_in_all_editions(tmp_path, monkeypatch, language):
     for rel in ["toc", "contents/questions", "contents/sections", "contents/slides"]:
         (source / rel).mkdir(parents=True, exist_ok=True)
     sections = [{"ident": level, "title": level, "class": level, "video_url": None} for level in "NEA"]
-    chapters = [{"ident": "chapter" + level, "title": "Chapter " + level, "abstract": "", "video_url": None, "sections": [section]} for level, section in zip("NEA", sections)]
+    chapters = [
+        {
+            "ident": "chapter" + level,
+            "title": "Chapter " + level,
+            "abstract": "",
+            "video_url": None,
+            "sections": [section],
+        }
+        for level, section in zip("NEA", sections, strict=True)
+    ]
     (source / "toc/HB.json").write_text(json.dumps({"abstract": "", "chapters": chapters}))
     (source / "contents/questions/fragenkatalog3b.json").write_text('{"sections": []}')
     for level in "NEA":
@@ -61,20 +75,22 @@ def test_badges_numbering_in_all_editions(tmp_path, monkeypatch, language):
     conf.config["repo_base_url"] = None
     conf.p_templates = ROOT / "templates"
     builder = Build(conf)
-    builder.env.loader = ChoiceLoader([DictLoader({"html/page.html": "{{ content }}", "slide/slide.html": "{{ content }}"}), builder.env.loader])
+    builder.env.loader = ChoiceLoader(
+        [DictLoader({"html/page.html": "{{ content }}", "slide/slide.html": "{{ content }}"}), builder.env.loader]
+    )
     for edition in ["A", "NE", "NEA"]:
         builder.build_unified_edition("HB.json", edition, "Localized " + language, {"N": "HB3", "E": "HB3", "A": "HB9"})
         for index, level in enumerate("NEA", 1):
             chapter = (conf.p_build / f"{edition}_chapter_chapter{level}.html").read_text()
             badge = "HB9" if level == "A" else "HB3"
-            assert f'>{index}. Chapter {level}</h1>' in chapter
+            assert f">{index}. Chapter {level}</h1>" in chapter
             assert f'class="badge {badge}"' in chapter
             section = conf.p_build / f"{edition}_{level}.html"
             assert section.exists() is (level in edition)
             if section.exists():
                 html = section.read_text()
                 assert f'>{index}.1 {level}<span class="badge {badge}"' in html
-                assert '<p>$U = R I$.</p>' in html
+                assert "<p>$U = R I$.</p>" in html
         index_html = (conf.p_build / f"{edition}_course_index.html").read_text()
         if edition != "NEA":
             assert "(HB3)" in index_html if edition == "A" else "(HB9)" in index_html

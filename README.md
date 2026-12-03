@@ -21,7 +21,7 @@ Dieses Repository enthält den Generator für die Webseite, der mit einem andern
 
 ## Rendering corrections
 
-- [Swiss quotation rendering: AF305 fix and porting notes](doc/TEX_QUOTATION_RENDERING_FIX.md)
+- [Swiss quotation rendering: source contract and regression checks](doc/TEX_QUOTATION_RENDERING_FIX.md)
 
 ## Release-Konfiguration
 
@@ -166,9 +166,3 @@ The browser moves complete answer elements, preserving correctness handlers
 and image answers. A random shuffle may occasionally keep the original order.
 This is independent of `--seed`, which controls build-time slide shuffling.
 The Swiss content wrapper exposes this setting as `--shuffle-answers`.
-
-## Formula experiment status
-
-The formula presentation prototype and its detector were withdrawn from this
-branch on 23 November 2026. They remain in `fix/formula-presentation`.
-[Withdrawal decision and recovery references](doc/FORMULA_EXPERIMENT_WITHDRAWAL.en.md).

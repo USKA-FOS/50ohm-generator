@@ -37,15 +37,15 @@ def test_release_inclusion_points_are_conditional() -> None:
     page = (GENERATOR_ROOT / "templates/html/page.html").read_text(encoding="utf-8")
     slide = (GENERATOR_ROOT / "templates/slide/slide.html").read_text(encoding="utf-8")
 
-    assert 'import beta_control, language_controls with context' in page
-    assert '{{ beta_control() }}' in page
-    assert '{{ language_controls() }}' in page
-    assert '{% if generator_status %}' in page
+    assert "import beta_control, language_controls with context" in page
+    assert "{{ beta_control() }}" in page
+    assert "{{ language_controls() }}" in page
+    assert "{% if generator_status %}" in page
     assert '{% include "html/generator_status.html" %}' in page
-    assert 'assets/language-switch.js' in page
-    assert '{% if release_id %}' in page
+    assert "assets/language-switch.js" in page
+    assert "{% if release_id %}" in page
     assert '{% include "html/release-footer.html" %}' in page
-    assert '{% if release_id %}' in slide
+    assert "{% if release_id %}" in slide
     assert '{% include "slide/release-overlay.html" %}' in slide
 
 
@@ -54,10 +54,16 @@ def test_review_controls_are_explicitly_enabled(enabled: bool) -> None:
     env = Environment(loader=FileSystemLoader(GENERATOR_ROOT / "templates"))
     env.globals.update(ui=lambda key: '"Message"', review_workflow=enabled)
     common = {
-        "edition": "HB", "name": "Course", "number": 1,
+        "edition": "HB",
+        "name": "Course",
+        "number": 1,
         "chapter": {"ident": "chapter", "title": "Chapter", "abstract": "", "sections": [], "video_url": None},
         "section": {"class": "N", "ident": "section", "title": "Section", "content": "Content", "video_url": None},
-        "section_id": 1, "chapter_id": 1, "class_map": {"N": "HB3"}, "markdown": "section.md", "repo": "https://example.invalid/repo",
+        "section_id": 1,
+        "chapter_id": 1,
+        "class_map": {"N": "HB3"},
+        "markdown": "section.md",
+        "repo": "https://example.invalid/repo",
     }
     chapter = env.get_template("html/chapter.html").render(**common)
     section = env.get_template("html/section.html").render(**common)
@@ -71,6 +77,7 @@ def test_review_controls_are_explicitly_enabled(enabled: bool) -> None:
 @pytest.mark.parametrize("enabled", [False, True])
 def test_browser_answer_shuffle_asset(tmp_path, enabled):
     from types import SimpleNamespace
+
     from src.build import Build
 
     assets = tmp_path / "source-assets"
@@ -79,8 +86,10 @@ def test_browser_answer_shuffle_asset(tmp_path, enabled):
     (assets / "script.js").write_text(source, encoding="utf-8")
     builder = Build.__new__(Build)
     builder.config = SimpleNamespace(
-        p_assets=assets, p_build=tmp_path / "output",
-        p_build_assets=tmp_path / "output/assets", shuffle_answers=enabled,
+        p_assets=assets,
+        p_build=tmp_path / "output",
+        p_build_assets=tmp_path / "output/assets",
+        shuffle_answers=enabled,
     )
     builder.build_assets()
     output = (builder.config.p_build_assets / "script.js").read_text(encoding="utf-8")

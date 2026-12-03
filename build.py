@@ -33,7 +33,7 @@ course_titles = {
     },
 }
 
-class_map = {'N': 'HB3', 'E': 'HB3', 'A': 'HB9' }
+class_map = {"N": "HB3", "E": "HB3", "A": "HB9"}
 
 # Build Everything:
 bd = build.Build(conf)
@@ -45,4 +45,4 @@ bd.build_assets()
 bd.build_solutions()
 bd.build_question_index()
 bd.build_index()
-#bd.build_zip()
+# bd.build_zip()

@@ -7,10 +7,9 @@ from mistletoe import Document
 import src.config as config
 from renderer.fifty_ohm_html_renderer import FiftyOhmHtmlRenderer
 
-conf = config.Config()
-
 
 def parse_katalog():
+    conf = config.Config()
     with open(conf.p_data_fragenkatalog) as fragenkatalog_file:
         fragenkatalog = json.load(fragenkatalog_file)
 
@@ -34,6 +33,7 @@ question_template = env.get_template("question.html")
 
 
 def question_stub(number):
+    conf = config.Config()
     questions = parse_katalog()
     """Combines the original question dataset from BNetzA with our internal metadata"""
     with open(conf.p_data_metadata) as metadata_file:
@@ -72,6 +72,7 @@ def question_stub(number):
 
 
 def include_stub(include):
+    conf = config.Config()
     with open(conf.p_data_html / f"{include}.html") as file:
         return file.read()
 
