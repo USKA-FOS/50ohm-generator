@@ -55,3 +55,16 @@ failures are the unchanged caption-test failures listed in
 checks pass. Unrelated protected files are compared with their pre-withdrawal
 hashes. Local diagnostic evidence is under the orchestrator's ignored
 `tmp/formula-withdrawal-20261123/` directory.
+
+
+## Feedback received after withdrawal — 24 November 2026
+
+The three supplied messages from David, Mathias and Sandy/YPA have been
+consolidated in the question-pool
+[typography discussion, section 4](https://github.com/USKA-FOS/50ohm-question-pool/blob/master/docs/MATH_TYPOGRAPHY_POLICY_PROPOSAL.md#4-feedback-consolidation--2324-november-2026).
+They support the semantic italic/upright distinctions and readability goals,
+but do not settle font-family choices or website/PDF equivalence. YPA's opening
+recap is distinguished from his own proposal. His EB203 I/l example and the
+required column/table/box/question/PDF comparison contexts are recorded.
+The October serif-first proposal is identified as a historical draft, not an
+approved consensus. No implementation or detector is restored by this update.
