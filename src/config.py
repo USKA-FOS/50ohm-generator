@@ -6,7 +6,7 @@ from pathlib import Path
 class Config:
     __env_prefix = "OHM"
 
-    def __init__(self, content_path: str = None, build_path: str = None, random_seed: int | None = None):
+    def __init__(self, content_path: str = None, build_path: str = None):
         if os.path.isfile("config/config.json"):
             with open("config/config.json") as file:
                 self.config = json.load(file)
@@ -14,7 +14,23 @@ class Config:
             self.config = {}
 
         self.p_data = Path(self.get_config_value("input") if content_path is None else content_path)
-        self.language = self._detect_language(self.p_data)
+        self.default_language = self._optional_config_value("default_language", "de")
+        resources = self.p_data / "generator_extra_content"
+        available = sorted(path.name for path in resources.iterdir() if path.is_dir()) if resources.is_dir() else []
+        self.languages = self._optional_config_value("languages", available or [self.default_language])
+        if isinstance(self.languages, str):
+            self.languages = json.loads(self.languages)
+        if (
+            not isinstance(self.languages, list)
+            or not self.languages
+            or any(not isinstance(language, str) or not language for language in self.languages)
+        ):
+            raise ValueError("languages must be a non-empty list of language codes")
+        self.language = self._optional_config_value(
+            "language", self.p_data.name if self.p_data.name in self.languages else self.default_language
+        )
+        if self.language not in self.languages:
+            self.languages = [*self.languages, self.language]
 
         self.p_data_toc = self.p_data / "toc"
 
@@ -46,10 +62,8 @@ class Config:
         self.p_assets = Path("./assets")
         self.p_templates = Path("./templates")
         self.p_generator_extra_content = self.p_data / "generator_extra_content"
-        self.p_generator_extra_content_default = self.p_generator_extra_content / "de"
+        self.p_generator_extra_content_default = self.p_generator_extra_content / self.default_language
         self.p_generator_extra_content_language = self.p_generator_extra_content / self.language
-        configured_seed = random_seed if random_seed is not None else self.config.get("random_seed")
-        self.random_seed = self._parse_random_seed(configured_seed)
         self.release_id = self._optional_config_value("release_id")
         self.beta = self._parse_bool(self._optional_config_value("beta", False))
         self.feedback_url = self._optional_config_value("feedback_url")
@@ -75,19 +89,6 @@ class Config:
         if key in self.config:
             return self.config[key]
         return os.environ.get(f"{self.__env_prefix}_{key.upper()}", default)
-
-    @staticmethod
-    def _detect_language(content_path: Path) -> str:
-        candidate = content_path.name.lower()
-        if candidate in {"de", "fr", "it"}:
-            return candidate
-        return "de"
-
-    @staticmethod
-    def _parse_random_seed(value) -> int | None:
-        if value in (None, ""):
-            return None
-        return int(value)
 
     @staticmethod
     def _parse_bool(value) -> bool:

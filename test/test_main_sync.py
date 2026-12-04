@@ -26,24 +26,19 @@ def test_optional_upstream_pool(tmp_path, monkeypatch, setting):
     assert conf.p_data_fragenkatalog_upstream == expected
 
 
-@pytest.mark.parametrize("language", ["de", "fr", "it"])
-def test_entrypoint_retains_localized_course_titles(monkeypatch, language):
+def test_entrypoint_uses_external_course_titles(monkeypatch):
     import src.build
     import src.config
 
     builder = MagicMock()
-    monkeypatch.setattr(src.config, "Config", lambda **kw: SimpleNamespace(language=language))
+    titles = {"A": "External upgrade", "NE": "External beginner", "NEA": "External full"}
+    builder.ui_labels = {"course_titles": titles}
+    monkeypatch.setattr(src.config, "Config", SimpleNamespace)
     monkeypatch.setattr(src.build, "Build", lambda conf: builder)
-    monkeypatch.setattr("sys.argv", ["build.py"])
     runpy.run_path(str(ROOT / "build.py"), run_name="__main__")
-    titles = {
-        "de": "Upgrade-Kurs auf HB9",
-        "fr": "Cours de mise à niveau vers HB9",
-        "it": "Corso di aggiornamento a HB9",
-    }
     calls = builder.build_unified_edition.call_args_list
     assert [call.args[1] for call in calls] == ["A", "NE", "NEA"]
-    assert calls[0].args[2] == titles[language]
+    assert [call.args[2] for call in calls] == [titles[key] for key in ("A", "NE", "NEA")]
     assert all(call.args[3] == {"N": "HB3", "E": "HB3", "A": "HB9"} for call in calls)
     builder.build_question_index.assert_called_once()
 

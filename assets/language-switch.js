@@ -4,8 +4,12 @@
   for (const link of links) {
     const url = new URL(window.location.href);
     const language = link.dataset.siteLanguage;
-    if (/\/(de|fr|it)\//.test(url.pathname)) {
-      url.pathname = url.pathname.replace(/\/(de|fr|it)\//, `/${language}/`);
+    const segments = url.pathname.split("/");
+    const knownLanguages = Array.from(links, (item) => item.dataset.siteLanguage);
+    const languageIndex = segments.findIndex((segment) => knownLanguages.includes(segment));
+    if (languageIndex !== -1) {
+      segments[languageIndex] = language;
+      url.pathname = segments.join("/");
     } else {
       const filename = url.pathname.split("/").pop() || "index.html";
       url.pathname = new URL(`../${language}/${filename}`, url).pathname;

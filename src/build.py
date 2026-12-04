@@ -152,13 +152,14 @@ class Navigation:
 class Build:
     def __init__(self, config: Config):
         self.config = config
-        self.random = random.Random(self.config.random_seed)
         self.ui_labels = self.__load_ui_labels()
         self.env = Environment(loader=self.__template_loader())
         self.env.filters["shuffle_answers"] = self.__filter_shuffle_answers
         self.env.filters["diff"] = diff_filter  # FIXME: remove after beta
         self.env.globals["ui"] = self.__ui
         self.env.globals["lang"] = self.config.language
+        self.env.globals["languages"] = self.config.languages
+        self.env.globals["generator_status"] = self.config.generator_status
         self.env.globals["release_id"] = self.config.release_id
         self.env.globals["beta"] = self.config.beta
         self.env.globals["feedback_url"] = self.config.feedback_url
@@ -586,7 +587,7 @@ class Build:
                 firstrun = False
             else:
                 answers.append({"content": answer, "correct": False})
-        self.random.shuffle(answers)
+        random.shuffle(answers)
         return answers
 
     def __build_book_index(self, book):
@@ -728,11 +729,9 @@ class Build:
         # Configure only the generated asset; never rewrite the source script.
         script_path = self.config.p_build_assets / "script.js"
         script = script_path.read_text(encoding="utf-8")
-        enabled = "true" if self.config.shuffle_answers else "false"
-        script_path.write_text(
-            f"window.OHM_SHUFFLE_ANSWERS = {enabled};\n" + script,
-            encoding="utf-8",
-        )
+        if not self.config.shuffle_answers:
+            script = script.replace("    shuffleChildren(els[i]);\n", "")
+        script_path.write_text(script, encoding="utf-8")
 
     def __parse_snippets(self):
         snippets = {}

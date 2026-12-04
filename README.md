@@ -133,14 +133,6 @@ Die 50ohm.de-Website wird mit folgendem Befehl vollständig gebaut:
 $ python3 ./build.py
 ```
 
-Für reproduzierbare Entwicklungs-Builds kann ein fixer Seed gesetzt werden,
-damit die zufällige Reihenfolge der Antworten in eingebetteten Fragen stabil
-bleibt:
-
-```console
-$ python3 ./build.py --seed 42
-```
-
 Anschließend ist der Einstiegspunkt in `build/index.html` zu finden.
 =======
 ### Starten
@@ -160,9 +152,10 @@ Anschließend kann die Webseite unter [`http://localhost:8000/index.html`](http:
 
 `shuffle_answers` in `config/config.json` (or `OHM_SHUFFLE_ANSWERS=true`
 when the JSON key is absent) enables answer shuffling on every page load.
-The default is `false` for review sites. `build_assets()` writes the setting
-into the generated `assets/script.js`; the source asset is never rewritten.
+The default is `false` for review sites. `build_assets()` includes or omits the shuffle call
+in the generated `assets/script.js`; the source asset is never rewritten.
 The browser moves complete answer elements, preserving correctness handlers
 and image answers. A random shuffle may occasionally keep the original order.
-This is independent of `--seed`, which controls build-time slide shuffling.
 The Swiss content wrapper exposes this setting as `--shuffle-answers`.
+
+Configuration parameters: [Configuration reference](doc/CONFIGURATION.md).

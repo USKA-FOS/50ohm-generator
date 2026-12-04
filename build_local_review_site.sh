@@ -2,11 +2,11 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 [de|fr|it|all] [seed]" >&2
+  echo "Usage: $0 [de|fr|it|all]" >&2
   exit 2
 }
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
+if [[ $# -ne 1 ]]; then
   usage
 fi
 
@@ -15,7 +15,6 @@ APP_DIR="${SCRIPT_DIR}"
 PARENT_DIR="$(cd "${APP_DIR}/.." && pwd)"
 GENERATOR_CONFIG_DIR="${APP_DIR}/config"
 LOCAL_CONFIG_DIR="${PARENT_DIR}/sites/app/config"
-SEED_ARG="${2:-}"
 
 build_one() {
   local lang="$1"
@@ -31,11 +30,7 @@ build_one() {
   cp "${source_config}" "${target_config}"
   (
     cd "${APP_DIR}"
-    if [[ -n "${SEED_ARG}" ]]; then
-      uv run python3 build.py --seed "${SEED_ARG}"
-    else
-      uv run python3 build.py
-    fi
+    uv run python3 build.py
   )
 }
 

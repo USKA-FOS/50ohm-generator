@@ -6,8 +6,8 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "../assets/language-switch.js"), "utf8");
 
-function run(href, saved = null, storageDisabled = false) {
-  const links = ["de", "fr", "it"].map((language) => ({
+function run(href, saved = null, storageDisabled = false, languages = ["de", "fr", "it"]) {
+  const links = languages.map((language) => ({
     dataset: { siteLanguage: language },
     addEventListener(type, callback) { this.click = callback; },
   }));
@@ -60,4 +60,10 @@ test("language links still work with disabled storage", async () => {
   state.links[2].click({ button: 0 });
   await state.load();
   assert.equal(state.scrolled, undefined);
+});
+
+
+test("supports configured languages and preserves nested page paths", () => {
+  const state = run("https://example.test/preview/en/chapters/example.html?q=1#part", null, false, ["en", "rm", "pt-BR"]);
+  assert.equal(state.links[2].href, "https://example.test/preview/pt-BR/chapters/example.html?q=1#part");
 });

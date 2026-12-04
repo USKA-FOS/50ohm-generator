@@ -30,7 +30,6 @@ stubs do not contain replacement content.
 
 | Change and purpose | Implementation | Commits |
 | --- | --- | --- |
-| Add `--seed` and a builder-owned random generator to make build-time answer order reproducible for reviews, including slides. | `build.py`, `src/config.py`, `src/build.py` | `d19021d` |
 | Require an explicit `input` path, avoiding builds from an unintended implicit directory. | `src/config.py` | `0d029e0` |
 | Use Python 3.14 for local and container execution, with a matching dependency lockfile. | `.python-version`, `pyproject.toml`, `uv.lock`, `docker/Dockerfile` | `0f6787a` |
 

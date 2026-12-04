@@ -93,5 +93,58 @@ def test_browser_answer_shuffle_asset(tmp_path, enabled):
     )
     builder.build_assets()
     output = (builder.config.p_build_assets / "script.js").read_text(encoding="utf-8")
-    assert output == f"window.OHM_SHUFFLE_ANSWERS = {str(enabled).lower()};\n" + source
+    expected = source if enabled else source.replace("    shuffleChildren(els[i]);\n", "")
+    assert output == expected
+    assert ("    shuffleChildren(els[i]);" in output) is enabled
+    assert "initQuizMode();" in output
     assert (assets / "script.js").read_text(encoding="utf-8") == source
+
+
+@pytest.mark.parametrize("enabled", [None, False, True])
+def test_build_status_reaches_rendered_page(tmp_path, monkeypatch, enabled):
+    from jinja2 import ChoiceLoader, DictLoader
+
+    from src.build import Build
+
+    (tmp_path / "config").mkdir()
+    settings = {"input": str(tmp_path / "input")}
+    if enabled is not None:
+        settings["generator_status"] = enabled
+    (tmp_path / "config/config.json").write_text(json.dumps(settings))
+    questions = tmp_path / "input/contents/questions"
+    questions.mkdir(parents=True)
+    (questions / "fragenkatalog3b.json").write_text('{"sections": []}')
+    monkeypatch.chdir(tmp_path)
+    config = Config()
+    config.p_templates = GENERATOR_ROOT / "templates"
+    builder = Build(config)
+    builder.env.loader = ChoiceLoader(
+        [
+            DictLoader(
+                {
+                    "html/header-language-controls.html": "{% macro beta_control() %}{% endmacro %}"
+                    "{% macro language_controls() %}{% endmacro %}"
+                }
+            ),
+            builder.env.loader,
+        ]
+    )
+    html = builder._Build__build_page("Example")
+    assert ('id="generator_status"' in html) is (enabled is not False)
+
+
+@pytest.mark.parametrize("language", ["en", "rm", "pt-BR"])
+def test_language_is_configurable_independently_of_input_name(tmp_path, monkeypatch, language):
+    (tmp_path / "config").mkdir()
+    settings = {
+        "input": "arbitrary-directory",
+        "language": language,
+        "default_language": "en",
+        "languages": ["en", "rm", "pt-BR"],
+    }
+    (tmp_path / "config/config.json").write_text(json.dumps(settings))
+    monkeypatch.chdir(tmp_path)
+    config = Config()
+    assert config.language == language
+    assert config.p_generator_extra_content_language == Path("arbitrary-directory/generator_extra_content") / language
+    assert config.p_generator_extra_content_default == Path("arbitrary-directory/generator_extra_content/en")
