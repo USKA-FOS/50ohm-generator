@@ -14,6 +14,82 @@
 
 Dieses Repository enthält den Generator für die Webseite, der mit einem andern [Repository](https://github.com/USKA-FOS/50ohm-contents-ch) als Quelle für die Inhalte arbeitet. Dieses Repository ist ein Fork des Generators, der vom DARC e.V. [hier](https://github.com/DARC-e-V/50ohm) angeboten und entwickelt wird.
 
+## Merge preparation
+
+- [Generator changes: motivation and commits](doc/BRANCH_CHANGES_FOR_MAIN_MERGE.en.md)
+- [Added tools and tests: purpose, commits and execution](doc/BRANCH_TOOLS_AND_TESTS.en.md)
+
+## Rendering corrections
+
+- [Swiss quotation rendering: source contract and regression checks](doc/TEX_QUOTATION_RENDERING_FIX.md)
+
+## Release-Konfiguration
+
+Die regulare Kopfzeile zeigt DE/FR/IT rechts und den optionalen BETA-Hinweis
+zwischen Logo und Navigation in derselben bestehenden Zeile. BETA und
+Sprachbuttons sind vertikal an den Menusymbolen ausgerichtet; die Kopfzeile
+wird nicht hoher. Auf schmalen Mobilbildschirmen entfallt die Logo-Unterzeile,
+damit alle Bedienelemente ohne Uberlappung in dieselbe Zeile passen.
+Sprachwechsel behalten Seitenname,
+Deployment-Prafix, Query und Anker bei; die Scrollposition wird im selben Tab
+nach dem Laden wiederhergestellt. Bei unterschiedlicher Textlange ist derselbe
+Pixelversatz nicht unbedingt derselbe Absatz. Ohne Browser-Speicher funktioniert
+der Sprachlink weiterhin, aber ohne Scrollwiederherstellung. Die Zielseite muss
+in allen drei veroffentlichten Sprachbaumen vorhanden sein.
+
+Im Seitenfuss steht die Release-Kennung uber dem Feedback-Button am rechten
+Rand der vorhandenen Trennlinie. Beide bilden einen Block, dessen vertikale
+Mitte an der USKA-Angebotszeile ausgerichtet ist. Auf Mobilbildschirmen werden
+die Fussbereiche ohne Uberlappung untereinander angeordnet; der Release-Block
+bleibt rechtsbundig. Texte und Feedback-Kontext bleiben unverandert.
+
+Tests (im Generator-Repository, read-only ausser Test-Caches):
+
+```bash
+uv run --locked python -m pytest -q test/test_release_presentation.py
+node --test test/language-switch.test.cjs
+node --test test/latex-unit-macros.test.cjs
+```
+
+`assets/latex.js` definiert die KaTeX-Makros für die Webdarstellung von
+`\qty` und `\unit`. Es enthält auch `\gram`, `\minute` und `\farad`.
+dBm wird mit `\text{dBm}` geschrieben. Einheitenbefehle in kanonischen
+Texten dürfen nicht in die Zielsprache übersetzt werden.
+
+Die DARCdown-Auslassungspunkte `...` akzeptieren bereits geschützte Unicode-
+Leerzeichen. Der Renderer verarbeitet U+00A0 als geschütztes Leerzeichen und
+U+202F als schmales geschütztes Leerzeichen, auch unmittelbar vor einem
+schliessenden französischen Guillemets. HTML verwendet `&#160;` bzw. `&#8239;`,
+LaTeX `~` bzw. `\,`. Die Eingabetexte werden dafür nicht umgeschrieben.
+
+```bash
+uv run --locked python -m pytest -q test/test_nonbreaking_spaces.py
+```
+
+Der Generator liest die optionalen Werte `release_id`, `beta` und
+`feedback_url` aus `config/config.json` oder den entsprechenden
+Umgebungsvariablen `OHM_RELEASE_ID`, `OHM_BETA` und `OHM_FEEDBACK_URL`.
+`review_workflow` (oder `OHM_REVIEW_WORKFLOW`) ist standardmäßig `false`.
+Nur bei `true` werden die Kapitel-/Abschnittswidgets, der zugehörige
+GitHub-Bearbeiten-Button sowie der deutschsprachige Worktree-Vergleichsbutton
+und `diff.html` erzeugt. Der mehrsprachige Build-Wrapper setzt dies
+nur mit `--enable-review-workflow`; das bestehende Backend verwaltet keine
+getrennten Zustände für DE/FR/IT.
+Normalerweise werden sie durch den mehrsprachigen Build-Wrapper aus
+`50ohm-contents-ch` gesetzt und nicht manuell konfiguriert.
+
+Ohne `release_id` erscheinen keine release-spezifischen Elemente. Mit `release_id` zeigt jede
+Seite die Release-Kennung und den lokalisierten Feedback-Link. Wenn zusätzlich
+`beta` wahr ist, erscheint der lokalisierte Beta-Hinweis. Die sichtbaren Texte
+und Fragmente stammen aus `generator_extra_content/{de,fr,it}` des
+Content-Repositorys; im Generator liegen nur Konfigurations- und
+Einbindungslogik.
+
+Der optionale Status-Widget ist standardmassig aktiviert, wenn ein anderer
+Wrapper den Wert `generator_status` nicht angibt. Ein Wrapper, der statische
+Releases offline baut, kann ihn auf `false` setzen; dann werden das Widget und
+seine Abfragen nicht in die Ausgabe aufgenommen.
+
 ## Überblick
 
 Die Ausbildungsmaterialien für die Plattform werden in einem erweiterten Markdownformat geschrieben, intern als DARCdown bezeichnet. Kern des Generators ist ein Parser, der auf [mistletoe](https://github.com/miyuchina/mistletoe) basiert und um zusätzliche Syntax und Ausgabeformate erweitert wurde.
@@ -36,18 +112,16 @@ Bei Anfragen zur Helvetisierung bitte die Email-Adresse [50ohm@uska.ch](mailto:5
 
 Dieses Projekt wurde mit [`uv`](https://docs.astral.sh/uv/) aufgesetzt, ist aber genauso mit `pip` und `venv` kompatibel.
 
-Wichtig ist, mit der richtigen Python-Version aus der `.python-version` zu arbeiten. Mit `uv` geht das ganz einfach:
-```console
-$ uv venv
-Using CPython 3.12.7
-Creating virtual environment at .venv
-$ source .venv/bin/activate
+Python 3.14 ist die Projektversion in `.python-version` und im Docker-Image.
+Die gesperrten Abhängigkeiten einschließlich pytest werden mit `uv` installiert:
+```bash
+uv sync --locked
+uv run --locked python -m pytest -q test
 ```
 
-Die Dependencies müssen aus der `requirements.txt` installiert werden:
-```console
-$ uv pip sync requirements.txt
-```
+Diese Tests bauen keine vollständige Website und kompilieren keine TeX-Dateien.
+`requirements.txt` ist der abgeleitete Export für das Docker-Image; die
+Entwicklungsumgebung verwendet `pyproject.toml` und `uv.lock`.
 
 ### Ausführen
 
@@ -73,3 +147,15 @@ $ python3 -m http.server 8000
 ```
 
 Anschließend kann die Webseite unter [`http://localhost:8000/index.html`](http://localhost:8000/index.html) aufgerufen werden.
+
+## Browser answer shuffling
+
+`shuffle_answers` in `config/config.json` (or `OHM_SHUFFLE_ANSWERS=true`
+when the JSON key is absent) enables answer shuffling on every page load.
+The default is `false` for review sites. `build_assets()` includes or omits the shuffle call
+in the generated `assets/script.js`; the source asset is never rewritten.
+The browser moves complete answer elements, preserving correctness handlers
+and image answers. A random shuffle may occasionally keep the original order.
+The Swiss content wrapper exposes this setting as `--shuffle-answers`.
+
+Configuration parameters: [Configuration reference](doc/CONFIGURATION.md).

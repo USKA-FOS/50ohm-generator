@@ -6,18 +6,18 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import ChoiceLoader, Environment, FileSystemLoader
 from mistletoe import Document
 from rich.progress import BarColumn, Progress, TaskProgressColumn, TextColumn, TimeRemainingColumn
 from tqdm import tqdm
 
+from convert_latex import convert_latex
+from hb_beta import diff_filter
 from renderer.fifty_ohm_html_renderer import FiftyOhmHtmlRenderer
 from renderer.fifty_ohm_html_slide_renderer import FiftyOhmHtmlSlideRenderer
 from renderer.index import Index
 
 from .config import Config
-from hb_beta import diff_filter
-from convert_latex import convert_latex
 
 
 class Navigation:
@@ -31,8 +31,8 @@ class Navigation:
 
         self.sections = {}
         for chapter in self.chapters:
-            for section in chapter['sections']:
-                self.sections[section['ident']] = section
+            for section in chapter["sections"]:
+                self.sections[section["ident"]] = section
 
     def previous_chapter(self, chapter: dict) -> dict | None:
         """Determine previous chapter for navigation (None if this is the first chapter)."""
@@ -40,7 +40,7 @@ class Navigation:
         if index == 0:
             return None
         else:
-            previous_chapter = self.chapters[index-1]
+            previous_chapter = self.chapters[index - 1]
             if not previous_chapter["disabled"]:
                 return previous_chapter
             else:
@@ -59,10 +59,10 @@ class Navigation:
     def next_chapter(self, chapter: dict) -> dict | None:
         """Determine next chapter for navigation (None if this is the last chapter)."""
         index = self.chapters.index(chapter)
-        if index+1 == len(self.chapters):
+        if index + 1 == len(self.chapters):
             return None
         else:
-            next_chapter = self.chapters[index+1]
+            next_chapter = self.chapters[index + 1]
             if not next_chapter["disabled"]:
                 return next_chapter
             else:
@@ -80,7 +80,7 @@ class Navigation:
         if index == 0:
             return None
         else:
-            previous_section = chapter["sections"][index-1]
+            previous_section = chapter["sections"][index - 1]
             if not previous_section["disabled"]:
                 return previous_section
             else:
@@ -97,14 +97,14 @@ class Navigation:
         return self.__ident_to_section_url(section["ident"])
 
     def this_section_markdown(self, section: dict) -> str:
-        return section["ident"]+".md"
+        return section["ident"] + ".md"
 
     def next_section(self, chapter: dict, section: dict) -> str | None:
         index = chapter["sections"].index(section)
-        if index+1 == len(chapter["sections"]):
+        if index + 1 == len(chapter["sections"]):
             return None
         else:
-            next_section = chapter["sections"][index+1]
+            next_section = chapter["sections"][index + 1]
             if not next_section["disabled"]:
                 return next_section
             else:
@@ -123,12 +123,12 @@ class Navigation:
         if index == 0:
             return None
         else:
-            previous_section = self.chapters[index-1]["sections"][-1]
+            previous_section = self.chapters[index - 1]["sections"][-1]
             if not previous_section["disabled"]:
                 return self.__ident_to_section_url(previous_section["ident"])
             else:
                 # FIXME: check logic here
-                return self.previous_section_url(self.chapters[index-1], previous_section)
+                return self.previous_section_url(self.chapters[index - 1], previous_section)
 
     def section_first_of_chapter_url(self, chapter: dict) -> str:
         """Determine first section of chapter"""
@@ -152,10 +152,18 @@ class Navigation:
 class Build:
     def __init__(self, config: Config):
         self.config = config
-
-        self.env = Environment(loader=FileSystemLoader(self.config.p_templates))
+        self.ui_labels = self.__load_ui_labels()
+        self.env = Environment(loader=self.__template_loader())
         self.env.filters["shuffle_answers"] = self.__filter_shuffle_answers
         self.env.filters["diff"] = diff_filter  # FIXME: remove after beta
+        self.env.globals["ui"] = self.__ui
+        self.env.globals["lang"] = self.config.language
+        self.env.globals["languages"] = self.config.languages
+        self.env.globals["generator_status"] = self.config.generator_status
+        self.env.globals["release_id"] = self.config.release_id
+        self.env.globals["beta"] = self.config.beta
+        self.env.globals["feedback_url"] = self.config.feedback_url
+        self.env.globals["review_workflow"] = self.config.review_workflow
         self.questions, self.rationales_for_pruned = self.__parse_katalog(self.config.p_data_fragenkatalog)
 
         # FIXME:Revert after beta
@@ -171,10 +179,42 @@ class Build:
         self.index_entries = {}
         self.index_token_pattern = Index.pattern
 
+    def __template_loader(self):
+        loaders = []
+        language_templates = self.config.p_generator_extra_content_language / "templates"
+        default_templates = self.config.p_generator_extra_content_default / "templates"
+        if language_templates.exists():
+            loaders.append(FileSystemLoader(language_templates))
+        if default_templates.exists():
+            loaders.append(FileSystemLoader(default_templates))
+        loaders.append(FileSystemLoader(self.config.p_templates))
+        return ChoiceLoader(loaders)
+
+    def __load_ui_labels(self) -> dict:
+        labels = {}
+        default_path = self.config.p_generator_extra_content_default / "labels.json"
+        language_path = self.config.p_generator_extra_content_language / "labels.json"
+        for path in (default_path, language_path):
+            if path.exists():
+                labels.update(json.loads(path.read_text(encoding="utf-8")))
+        return labels
+
+    def __ui(self, key: str, default: str = "") -> str:
+        return str(self.ui_labels.get(key, default))
+
+    def __rationale_text(self, value):
+        if value is None:
+            return None
+        if isinstance(value, list):
+            cleaned = [str(item).strip() for item in value if str(item).strip()]
+            return "; ".join(cleaned) if cleaned else None
+        text = str(value).strip()
+        return text or None
+
     def __parse_katalog(self, path: Path):
         with path.open() as file:
-#           fragenkatalog = json.load(file)  # FIXME::revert after beta
-            fragenkatalog = json.loads(''.join(file.readlines()).replace('\\u00df', 'ss'))
+            #           fragenkatalog = json.load(file)  # FIXME::revert after beta
+            fragenkatalog = json.loads("".join(file.readlines()).replace("\\u00df", "ss"))
 
             questions = {}
 
@@ -199,8 +239,8 @@ class Build:
         """Annotate the data struture obtained from the JSON ToC by adding title and edition and
         checking if sections are part of the given edition. If they are not, insert a 'disabled'
         key that can be used to gray out these sections when rendering."""
-        book['title'] = title
-        book['edition'] = edition
+        book["title"] = title
+        book["edition"] = edition
         for chapter in book["chapters"]:
             chapter["disabled"] = True
             for section in chapter["sections"]:
@@ -210,6 +250,56 @@ class Build:
                 else:
                     section["disabled"] = True
 
+    def __question_data(self, number, metadata_json):
+        """Resolve current/comparison data and metadata without changing rendering."""
+        is_pruned = number in self.rationales_for_pruned
+        question = None
+        question_upstream = None
+        metadata = None
+        rationale = None
+
+        if number in self.questions:
+            question = self.questions[number]
+            rationale = self.__rationale_text(question.get("HB.rationale"))
+            # FIXME: Remove after beta
+            if number in self.questions_upstream:
+                question_upstream = self.questions_upstream[number]
+            else:
+                question_upstream = question.copy()
+                question_upstream["question"] = None  # This is how we encode new questions
+
+        elif number in self.questions_upstream:
+            question_upstream = self.questions_upstream[number]
+            question = question_upstream.copy()
+            question["question"] = None  # This is how we encode pruned questions
+            rationale = self.__rationale_text(self.rationales_for_pruned.get(number))
+        elif is_pruned:
+            question = {"question": None}
+            question_upstream = {"question": None}
+            rationale = self.__rationale_text(self.rationales_for_pruned.get(number))
+
+        if number in metadata_json:
+            metadata = metadata_json[number]
+
+        if question is None and question_upstream is None:
+            tqdm.write(f"\033[31mQuestion #{number} is missing" + (" (Question not in question pool)") + "\033[0m")
+            question = {"question": f"Frage {input} nicht gefunden"}
+            question_upstream = {"question": f"Frage {input} nicht gefunden"}
+            metadata = {"layout": "not-found", "picture_a": ""}
+
+        if metadata is None and not is_pruned:
+            tqdm.write(
+                f"\033[31mQuestion #{number} is missing"
+                + (" (Question not in metadata)" if metadata is None else "")
+                + "\033[0m"
+            )
+            # metadata = {"layout": "not-found", "picture_a": ""}
+            metadata = {"layout": "", "picture_a": ""}
+        elif metadata is None:
+            metadata = {"layout": "", "picture_a": ""}
+
+        return question, question_upstream, metadata, rationale
+
     def __build_question(self, number, template_file="html/question.html"):
         """Combines the original question dataset from BNetzA with our internal metadata"""
 
@@ -218,52 +308,16 @@ class Build:
         with (self.config.p_data_metadata).open() as file:
             metadata_json = json.load(file)
 
-            question = None
-            question_upstream = None
-            metadata = None
-            rationale = None
-
-            if number in self.questions:
-                question = self.questions[number]
-                rationale = question.get('HB.rationale', None)
-                # FIXME: Remove after beta
-                if number in self.questions_upstream:
-                    question_upstream = self.questions_upstream[number]
-                else:
-                    question_upstream = question.copy()
-                    question_upstream['question'] = None  # This is how we encode new questions
-
-            elif number in self.questions_upstream:
-                question_upstream = self.questions_upstream[number]
-                question = question_upstream.copy()
-                question['question'] = None  # This is how we encode pruned questions
-                rationale = self.rationales_for_pruned.get(number)
-
-            if number in metadata_json:
-                metadata = metadata_json[number]
-
-            if question is None and question_upstream is None:
-                tqdm.write(
-                    f"\033[31mQuestion #{number} is missing"
-                    + (" (Question not in question pool)")
-                    + "\033[0m"
-                )
-                question = {"question": f"Frage {input} nicht gefunden"}
-                question_upstream = {"question": f"Frage {input} nicht gefunden"}
-                metadata = {"layout": "not-found", "picture_a": ""}
-
-            if metadata is None:
-                tqdm.write(
-                    f"\033[31mQuestion #{number} is missing"
-                    + (" (Question not in metadata)" if metadata is None else "")
-                    + "\033[0m"
-                )
-                # metadata = {"layout": "not-found", "picture_a": ""}
-                metadata = {"layout": "", "picture_a": ""}
+            question, question_upstream, metadata, rationale = self.__question_data(number, metadata_json)
 
             if "answer_a" in question:
                 answers = [question["answer_a"], question["answer_b"], question["answer_c"], question["answer_d"]]
-                answers_upstream = [question_upstream["answer_a"], question_upstream["answer_b"], question_upstream["answer_c"], question_upstream["answer_d"]]
+                answers_upstream = [
+                    question_upstream["answer_a"],
+                    question_upstream["answer_b"],
+                    question_upstream["answer_c"],
+                    question_upstream["answer_d"],
+                ]
             else:
                 answers = []
                 answers_upstream = []
@@ -350,7 +404,7 @@ class Build:
             if (self.config.p_data_pictures / f"{id}.txt").exists():
                 return (self.config.p_data_pictures / f"{id}.txt").read_text()
             else:
-                return "Bildbeschreibung noch nicht verfügbar"
+                return self.__ui("missing_description")
         except FileNotFoundError:
             tqdm.write(f"\033[31mPicture #{id} not found\033[0m")
 
@@ -366,7 +420,7 @@ class Build:
             if (self.config.p_data_photos / f"{id}.txt").exists():
                 return (self.config.p_data_photos / f"{id}.txt").read_text()
             else:
-                return "Bildbeschreibung noch nicht verfügbar"
+                return self.__ui("missing_description")
         except FileNotFoundError:
             tqdm.write(f"\033[31mPhoto #{id} not found\033[0m")
 
@@ -383,7 +437,7 @@ class Build:
                 next_chapter_url=self.navigation.next_chapter_url(chapter),
                 previous_section_url=self.navigation.section_preceding_chapter_url(chapter),
                 next_section_url=self.navigation.section_first_of_chapter_url(chapter),
-                class_map=self.class_map
+                class_map=self.class_map,
             )
 
             result = self.__build_page(result, course_wrapper=True)
@@ -421,6 +475,7 @@ class Build:
                 picture_handler=self.__picture_handler,
                 photo_handler=self.__photo_handler,
                 include_handler=self.__include_handler,
+                ui_labels=self.ui_labels,
                 edition=edition,
                 chapter=chapter_num,
                 section=section_num,
@@ -446,9 +501,9 @@ class Build:
                     next_chapter_url=self.navigation.next_chapter_url(chapter),
                     previous_section_url=self.navigation.previous_section_url(chapter, section),
                     next_section_url=self.navigation.next_section_url(chapter, section),
-                    repo=self.config.get_config_value('repo_base_url'),
+                    repo=self.config.get_config_value("repo_base_url"),
                     markdown=self.navigation.this_section_markdown(section),
-                    class_map=self.class_map
+                    class_map=self.class_map,
                 )
 
                 result = self.__build_page(result, course_wrapper=True)
@@ -474,6 +529,7 @@ class Build:
                 picture_handler=self.__picture_handler,
                 photo_handler=self.__photo_handler,
                 include_handler=self.__include_handler,
+                ui_labels=self.ui_labels,
                 edition=edition,
                 chapter=chapter_num,
                 section="0",  # Will be updated per section
@@ -543,6 +599,7 @@ class Build:
             with (self.config.p_build / f"{book['edition']}_{file_stem}.html").open("w") as file:
                 result = template.render(
                     book=book,
+                    disabled_label=self.disabled_label,
                 )
                 result = self.__build_page(result)
                 file.write(result)
@@ -586,10 +643,11 @@ class Build:
             ) as progress,
         ):
             chapter_task = progress.add_task(f"Building edition {edition} ...")
-            book = json.loads(file.read().replace('ß', 'ss'))
+            book = json.loads(file.read().replace("ß", "ss"))
             # FIXME: Not ideal to store this here since it may change during the
             # lifetime of the Builder
             self.class_map = class_map
+            self.disabled_label = {"A": "HB3", "NE": "HB9", "NEA": ""}[edition]
             self.__annotate_book(book, title, edition)
             edition_name = book["title"]
             self.navigation = Navigation(edition, book)
@@ -618,10 +676,10 @@ class Build:
                     section["content"] = None
                     section["slide"] = None
                     with (self.config.p_data_sections / f"{ident}.md").open() as sfile:
-                        section_content = sfile.read().replace('ß', 'ss')
+                        section_content = sfile.read().replace("ß", "ss")
                         section["content"] = section_content
                     with (self.config.p_data_slides / f"{ident}.md").open() as sfile:
-                        section_content = sfile.read().replace('ß', 'ss')
+                        section_content = sfile.read().replace("ß", "ss")
                         section["slide"] = section_content
 
                     if section["content"] is not None:
@@ -640,9 +698,6 @@ class Build:
                             section["content"],
                         )
 
-                    next_section = (
-                        chapter["sections"][section_number] if section_number < len(chapter["sections"]) else None
-                    )
                     self.__build_section(
                         edition,
                         edition_name,
@@ -655,7 +710,12 @@ class Build:
                 progress.remove_task(section_task)
                 # Build the slidedeck after all sections have been processed, as they require the files to be read.
                 self.__build_chapter_slidedeck(
-                    edition, chapter, chapter["sections"], self.navigation.next_chapter(chapter), chapter_number, progress
+                    edition,
+                    chapter,
+                    chapter["sections"],
+                    self.navigation.next_chapter(chapter),
+                    chapter_number,
+                    progress,
                 )
 
             progress.remove_task(chapter_task)
@@ -665,6 +725,13 @@ class Build:
         shutil.copytree(
             self.config.p_assets, self.config.p_build_assets, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git")
         )
+
+        # Configure only the generated asset; never rewrite the source script.
+        script_path = self.config.p_build_assets / "script.js"
+        script = script_path.read_text(encoding="utf-8")
+        if not self.config.shuffle_answers:
+            script = script.replace("    shuffleChildren(els[i]);\n", "")
+        script_path.write_text(script, encoding="utf-8")
 
     def __parse_snippets(self):
         snippets = {}
@@ -678,6 +745,7 @@ class Build:
             picture_handler=self.__picture_handler,
             photo_handler=self.__photo_handler,
             include_handler=self.__include_handler,
+            ui_labels=self.ui_labels,
         ) as renderer:
             for key, value in snippets.items():
                 snippets[key] = renderer.render_inner(Document(value))
@@ -743,7 +811,8 @@ class Build:
         self.__build_course_page(snippets, "kurse-liste", "kurse_vor_ort_liste")
         self.__build_course_page(snippets, "patenkarte", "patenkarte")
         self.__build_course_page(snippets, "todo", "todo")
-        self.__build_course_page(snippets, "diff", "diff")
+        if self.config.review_workflow:
+            self.__build_course_page(snippets, "diff", "diff")
         self.__build_html_page(contents, "pruefung")
         self.__build_html_page(contents, "infos")
         self.__build_html_page(contents, "suche")
@@ -758,6 +827,7 @@ class Build:
                         picture_handler=self.__picture_handler,
                         photo_handler=self.__photo_handler,
                         include_handler=self.__include_handler,
+                        ui_labels=self.ui_labels,
                     ) as renderer:
                         question = self.__build_question(
                             solution_file.stem, template_file="html/solution_question.html"
