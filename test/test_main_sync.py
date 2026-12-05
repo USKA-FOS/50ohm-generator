@@ -71,7 +71,17 @@ def test_badges_numbering_in_all_editions(tmp_path, monkeypatch, language):
     conf.p_templates = ROOT / "templates"
     builder = Build(conf)
     builder.env.loader = ChoiceLoader(
-        [DictLoader({"html/page.html": "{{ content }}", "slide/slide.html": "{{ content }}"}), builder.env.loader]
+        [
+            DictLoader(
+                {
+                    "html/page.html": "{{ content }}",
+                    "slide/slide.html": "{{ content }}",
+                    "slide/help.html": "Help",
+                    "slide/next.html": "Next",
+                }
+            ),
+            builder.env.loader,
+        ]
     )
     for edition in ["A", "NE", "NEA"]:
         builder.build_unified_edition("HB.json", edition, "Localized " + language, {"N": "HB3", "E": "HB3", "A": "HB9"})
