@@ -26,6 +26,12 @@ Code-quality settings are in `pyproject.toml`. Follow existing conventions and
 inspect formatter diffs before applying changes. Keep unrelated formatting
 out of functional patches.
 
+Ruff lint runs on all Python sources. The formatter excludes six existing
+modules listed in `pyproject.toml` so it does not impose a different layout.
+Narrow per-file exceptions preserve their established long-line and import
+layout; other lint rules remain enabled. The formatter preserves quotation
+style in the files it checks.
+
 ## JavaScript checks
 
 With Node.js installed:
