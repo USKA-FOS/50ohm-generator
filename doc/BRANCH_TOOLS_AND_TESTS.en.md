@@ -17,16 +17,16 @@ Implementing commits: `d19021d`, `f31cee7`.
 
 ## 2. Python tests
 
-The integration adds **15 test functions / 42 collected cases**:
+The integration adds **15 test functions / 48 collected cases**:
 
 | File | Functions | Cases | Coverage | Commits |
 | --- | ---: | ---: | --- | --- |
 | `test_rationale.py` | 1 | 1 | Optional, string and list rationale | `e366905` |
-| `test_release_presentation.py` | 7 | 13 | Configuration, rendered build status, arbitrary languages, release/review controls and shuffle setting | `1009f32`, `bcfe2ed`, `913b3d7`, `487465a`, `19af725`, `c5900b0`, `69bec73` |
+| `test_release_presentation.py` | 7 | 19 | Configuration, rendered build status, arbitrary languages, release/review controls and shuffle setting | `1009f32`, `bcfe2ed`, `913b3d7`, `487465a`, `19af725`, `c5900b0`, `69bec73` |
 | `test_convert_latex.py` | 3 | 15 | Quotation boundaries and preserved math/quantity conversion | `3cea91e`, `01c6ebc`, `d9dcae2` |
 | `test_nonbreaking_spaces.py` | 1 | 6 | Unicode spacing around ellipses in HTML/LaTeX | `825686d` |
 | `test_main_sync.py` | 3 | 7 | Optional comparison catalog, localized titles and miniature DE/FR/IT builds for A/NE/NEA | `69bec73` |
-| **Total** | **15** | **42** | | |
+| **Total** | **15** | **48** | | |
 
 Existing tests are adapted to the current interfaces:
 
@@ -77,7 +77,7 @@ skipped. Local dependencies and Python version follow `uv.lock` and
 
 ## 6. Verified integration state
 
-Current local checks: **95 passed, 3 skipped**, both JavaScript suites pass,
+Current local checks: **101 passed, 3 skipped**, both JavaScript suites pass,
 and Ruff check/format pass. Resource loading and page rendering have also
 been checked against the current DE/FR/IT content resources. The full-build
 and GitHub results below refer to their explicitly recorded earlier revisions,

@@ -1,5 +1,7 @@
 import json
+import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from jinja2 import Environment, FileSystemLoader
@@ -50,9 +52,10 @@ def test_release_inclusion_points_are_conditional() -> None:
 
 
 @pytest.mark.parametrize("enabled", [False, True])
-def test_review_controls_are_explicitly_enabled(enabled: bool) -> None:
+@pytest.mark.parametrize("language", ["de", "fr", "it", "rm"])
+def test_review_controls_are_explicitly_enabled(enabled: bool, language: str) -> None:
     env = Environment(loader=FileSystemLoader(GENERATOR_ROOT / "templates"))
-    env.globals.update(ui=lambda key: '"Message"', review_workflow=enabled)
+    env.globals.update(ui=lambda key: '"Message"', review_workflow=enabled, lang=language)
     common = {
         "edition": "HB",
         "name": "Course",
@@ -65,13 +68,24 @@ def test_review_controls_are_explicitly_enabled(enabled: bool) -> None:
         "markdown": "section.md",
         "repo": "https://example.invalid/repo",
     }
+    comparison = env.get_template("html/diff.html").render()
+    assert f'const BASE_A = "/50ohm-diff-worktrees/{language}/original/contents/sections/";' in comparison
+    assert f'const BASE_B = "/50ohm-diff-worktrees/{language}/review/contents/sections/";' in comparison
     chapter = env.get_template("html/chapter.html").render(**common)
     section = env.get_template("html/section.html").render(**common)
 
-    assert ("/review_workflow/api/chapter-widget/" in chapter) is enabled
-    assert ("/review_workflow/api/widget/" in section) is enabled
+    assert (f"/review_workflow/{language}/api/chapter-widget/1" in chapter) is enabled
+    assert (f"/review_workflow/{language}/api/widget/section" in section) is enabled
     assert ('id="github-edit-button"' in section) is enabled
+    assert (f"/edit/review/{language}/main/contents/sections/section.md" in section) is enabled
     assert ('href="diff.html?file=section.md"' in section) is enabled
+
+    for filename in ("section.md", "section & ü.md"):
+        html = env.get_template("html/section.html").render(**{**common, "markdown": filename})
+        feedback = re.search(r'class="btn btn-info"[^>]*href="([^"]+)"', html)
+        query = parse_qs(urlsplit(feedback.group(1)).query)
+        assert query["template"] == [f"feedback-{language}.yml"]
+        assert query["title"] == [f"[Review-Feedback] {language}/{filename}"]
 
 
 @pytest.mark.parametrize("enabled", [False, True])

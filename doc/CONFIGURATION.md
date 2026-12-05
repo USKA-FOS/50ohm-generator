@@ -59,3 +59,47 @@ node --test test/language-switch.test.cjs test/latex-unit-macros.test.cjs
 
 Node.js is used only for these JavaScript regression tests, using its built-in
 test modules. It is not required for Python site generation or site hosting.
+
+## Review feedback
+
+The section feedback button opens the configured content repository's GitHub
+Issue form `feedback-<language>.yml`. Its prefilled title contains
+`[Review-Feedback] <language>/<markdown filename>`. The language and filename
+are URL-encoded so that spaces, accents and query-string characters remain
+part of the title. No Issue is created automatically.
+
+The content repository must publish one corresponding form for each language
+used by these links. Make the forms available on its default branch before
+publishing pages that link to them. The form files belong to the content
+repository, not to the generator. Node.js is not involved in this mechanism.
+
+## Review comparison files
+
+The comparison page fetches Markdown from these two locations on the site host:
+
+```text
+/50ohm-diff-worktrees/<language>/original/contents/sections/<filename>
+/50ohm-diff-worktrees/<language>/review/contents/sections/<filename>
+```
+
+`language` comes from the build configuration (`lang` in Jinja). The
+`diff.html?file=<filename>` link remains relative to the language site. The
+browser compares the two fetched texts. The server must expose the reference
+snapshot under `original` and the reviewed files under `review`, separately
+for each language. The generator neither creates nor updates those worktrees.
+
+## Review workflow widgets
+
+With `review_workflow: true`, the generated widgets request
+`/review_workflow/<language>/api/widget/<section>` and
+`/review_workflow/<language>/api/chapter-widget/<chapter number>`.
+GitHub editing links target `review/<language>/main` in the content repository.
+The service must serve the corresponding language's review state; a URL
+prefix alone does not isolate a shared database.
+
+Widget HTML supplies `data-wf-server`. Reloads, reservations and updates use
+that URL. Configure the service's `root_path` and reverse proxy so this base
+includes `/review_workflow/<language>`. Separate service instances must also
+isolate persistent data, sessions and authentication configuration. Test login,
+reservation, editing and reload together before enabling these controls in a
+published language site.
