@@ -55,11 +55,11 @@
         }, 3000);
       } else {
         var d = await r.json();
-        alert(d.detail || 'Fehler');
+        alert(d.detail || {{ ui('alert_error_json') }});
         btn.disabled = false;
       }
     } catch (e) {
-      alert('Verbindungsfehler');
+      alert({{ ui('alert_connection_error_json') }});
       btn.disabled = false;
     }
   }
@@ -68,7 +68,7 @@
     var div = document.getElementById('workflow-control');
     if (!div) return;
     try {
-      var r = await fetch('/review_workflow/api/chapter-widget/{{ number }}', {credentials: 'include'});
+      var r = await fetch('/review_workflow/{{ lang }}/api/chapter-widget/{{ number }}', {credentials: 'include'});
       if (r.ok) inject(div, await r.text());
       else div.style.display = 'none';
     } catch (e) {

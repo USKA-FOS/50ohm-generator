@@ -1,75 +1,120 @@
-# 50ohm.de helvetisierte Version CH
+# 50ohm site generator
 
-50ohm.de ist die Ausbildungsplattform des DARC e.V., diese wird ab dem Frühjahr 2026 an die schweizerischen Gegebenheiten (Lizenz HB3 / HB9) angepasst und in die zwei weiteren Landessprachen (F/I) übersetzt. Hierfür sind auch Änderungen an diesem Generator notwendig. Bisher wurde implementiert:
+This repository builds amateur-radio learning websites from a separate content
+repository. It parses DARCdown, an extended Markdown format, and renders course
+pages, questions, Reveal.js slides, solution pages and search indexes. A LaTeX
+renderer is also available for tools using the renderer API.
 
-- Anpassungen an Logos, Favicons, Schriften und Farbpalette (siehe Issues #2, #3, #15, #16)
-- Konsistente Vorwärts/Zurück-Navigation  (siehe Issue #5)
-- Diff-Modus für modifizierte Fragen (siehe Issue #12)
-- Angabe der Gründe, weshalb eine Frage verändert wurde ("Rationale", siehe #17).
-- Inhaltsverzeichnisse mit gleicher Nummerierung für alle Editionen (siehe Issue #8).
-- Direktes Rendering von Directus-Einheiten (siehe Issue #14)
-- Datum und Zeit der letzten Seitengenerierung bzw. Anzeige, wenn der Seitengenerator aktiv ist.
-- Neuer tag `<law>` für Verweise auf Gesetzestexte in der Marginalie (siehe Issue #27).
-- Links zwischen Seiten mit `[sec:xxx]`, `xxx` ist dabei der `ident` der section (umstritten, siehe Issue #28).
+Content, translated interface text and distribution-specific presentation
+resources belong to the content repository. The generator combines those
+inputs with its shared renderers, templates and browser assets.
 
-Dieses Repository enthält den Generator für die Webseite, der mit einem andern [Repository](https://github.com/USKA-FOS/50ohm-contents-ch) als Quelle für die Inhalte arbeitet. Dieses Repository ist ein Fork des Generators, der vom DARC e.V. [hier](https://github.com/DARC-e-V/50ohm) angeboten und entwickelt wird.
+## Requirements
 
-## Überblick
+- Python **3.14**, selected by `.python-version` and the Docker image.
+- [uv](https://docs.astral.sh/uv/) for installing the locked dependencies.
+- A prepared content checkout or export, including its question catalogs and
+  external presentation resources.
 
-Die Ausbildungsmaterialien für die Plattform werden in einem erweiterten Markdownformat geschrieben, intern als DARCdown bezeichnet. Kern des Generators ist ein Parser, der auf [mistletoe](https://github.com/miyuchina/mistletoe) basiert und um zusätzliche Syntax und Ausgabeformate erweitert wurde.
+Node.js is needed only for the JavaScript development tests, not for building
+or hosting the site. TeX compilation is not part of the website build; provide
+ready-to-use drawings and photos in the input.
 
-Die möglichen Ausgabeformate sind:
-- HTML: [`fifty_ohm_html_renderer.py`](renderer/fifty_ohm_html_renderer.py)
-- LaTeX: [`fifty_ohm_latex_renderer`](renderer/fifty_ohm_latex_renderer.py)
-- HTML für Slides mit reveal.js: [`fifty_ohm_html_slide_renderer.py`](renderer/fifty_ohm_html_slide_renderer.py)
+## Install and configure
 
-Prinzipiell lassen sich diese Generatoren auch für andere Quell-Repositories verwenden (so wie es hier für die helvetisierte Version der 50ohm-Plattform der Fall ist). Dies ist insbesondere für andere IARU-Verbände interessant, welche auch 50ohm als Ausbildungsseite implementieren wollen. Der eigentliche Teil des Generators liegt in `src`, insbesondere das Skript ([`build.py`](src/build.py)). In dieser Datei finden sich außerdem weitere Begleitfunktionen zum Renderprozess, z.B. das Übersetzen von Fragennummern in Fragen oder das Kopieren von Assets.
+Run commands from this repository's root:
 
-## Mitmachen und Kontakt
-
-Aktuell wird [50ohm.de](https://www.50ohm.de) durch ein kleines ehrenamtliches Entwicklerteam beim DARC e.V. betreut und weiterentwickelt. Die helvetisierte Version wird von einem ebenso kleinen Team im Rahmen eines Projektes der [USKA](https://www.uska.ch) bewirtschaftet. Falls du einen Fehler oder einen Funktionswunsch hast, schreibe gerne ein Issue. Auch über einen PR freuen wir uns!
-Wenn du inhaltliche Beiträge hast und diese direkt in der Originalversion des DARC einbringen möchtest, kannst du diese über dieses [Repository](https://github.com/DARC-e-V/50ohm-contents-dl) einreichen.
-
-Bei Anfragen zur Helvetisierung bitte die Email-Adresse [50ohm@uska.ch](mailto:50ohm@uska.ch), bei solche ans DARC-Team [50ohm@darc.de](mailto:50ohm@darc.de) nutzen. Weiterhin findet man viele der Beitragenden im Matrix-Kanal [50ohm Contribution](https://matrix.to/#/#50ohm-contribution:darc.de).
-
-### Python einrichten und Abhängigkeiten installieren
-
-Dieses Projekt wurde mit [`uv`](https://docs.astral.sh/uv/) aufgesetzt, ist aber genauso mit `pip` und `venv` kompatibel.
-
-Wichtig ist, mit der richtigen Python-Version aus der `.python-version` zu arbeiten. Mit `uv` geht das ganz einfach:
-```console
-$ uv venv
-Using CPython 3.12.7
-Creating virtual environment at .venv
-$ source .venv/bin/activate
+```bash
+uv sync --locked
+cp config/config.json.example config/config.json
 ```
 
-Die Dependencies müssen aus der `requirements.txt` installiert werden:
-```console
-$ uv pip sync requirements.txt
+Edit `config/config.json` to set `input` to the prepared content directory,
+`questions` to its question catalog filename and `output` to the destination.
+Set `language` and `languages` to the languages actually being published.
+The local configuration file is ignored by Git.
+
+The input must provide the files referenced by its tables of contents:
+
+```text
+<input>/
+├── toc/
+│   └── HB.json
+├── contents/
+│   ├── sections/
+│   ├── slides/
+│   ├── snippets/
+│   ├── questions/
+│   │   ├── <configured catalog>.json
+│   │   └── metadata3b.json
+│   ├── drawings/
+│   └── photos/
+└── generator_extra_content/
+    └── <language>/
+        ├── labels.json
+        └── templates/
 ```
 
-### Ausführen
+Additional content directories are used when referenced, for example HTML
+includes, static files and solutions. Missing required templates are errors;
+the generator does not provide empty replacement pages. See the
+[configuration reference](doc/CONFIGURATION.md) for resource lookup, defaults
+and the complete settings table.
 
-Um 50ohm ausführen zu können, muss der Pfad zu einem lokal ausgechecktem Content-Repository in die `config/config.json` eingetragen werden. Ein Beispiel-Content-Repository für deutsche Inhalte findet sich hier: [50ohm-contents-dl](https://github.com/DARC-e-V/50ohm-contents-dl).
+## Build and preview
 
-Die 50ohm.de-Website wird mit folgendem Befehl vollständig gebaut:
+The Swiss course entry point reads `toc/HB.json` and builds the `A`, `NE` and
+`NEA` editions. Their translated titles are supplied by `course_titles` in the
+content resources; the existing licence mapping is N/E → HB3 and A → HB9.
 
-```console
-$ python3 ./build.py
+```bash
+uv run --locked python build.py
 ```
 
-Anschließend ist der Einstiegspunkt in `build/index.html` zu finden.
-=======
-### Starten
-Der Einstiegspunkt ist in `build/index.html` zu finden.
-Alle Seiten sind auch in  `build/build.zip`  gepackt enthalten.
+The generated site is written to `output` (`./build` by default). With the
+default output directory, preview it using:
 
-Um auch die Suchfunktion auf der Seite nutzen zu können, muss ein lokaler Webserver gestartet werden:
-
-```console
-$ cd build/
-$ python3 -m http.server 8000
+```bash
+uv run --locked python -m http.server 8000 --directory build
 ```
 
-Anschließend kann die Webseite unter [`http://localhost:8000/index.html`](http://localhost:8000/index.html) aufgerufen werden.
+Open [http://localhost:8000/](http://localhost:8000/). Serve the output over HTTP
+rather than opening files directly: search and review comparisons load JSON
+or Markdown through browser requests. Building does not publish the site.
+Use separate output directories for different languages or releases.
+
+The edition-oriented command-line entry point is also available:
+
+```bash
+uv run --locked python main.py --help
+```
+
+It accepts input/output overrides and edition selection. A ZIP archive is
+created only when explicitly enabled through that entry point.
+
+## Optional site features
+
+Configuration controls language switching, release identification, the beta
+notice, browser answer shuffling, live build status and review controls.
+Review services and comparison files are external dependencies: enabling the
+controls does not deploy a backend or isolate its review data.
+
+See [Configuration](doc/CONFIGURATION.md),
+[Rendering](doc/RENDERING.md) and [Development](doc/DEVELOPMENT.md).
+Slide authoring syntax is described in [Slides](doc/Slides.md).
+
+## Contributing and contact
+
+Use Issues for bugs and feature requests, and pull requests for code changes.
+Keep each change focused and preserve the existing code conventions.
+Submit educational-content changes to the corresponding content repository.
+
+The Swiss content repository is
+[USKA-FOS/50ohm-contents-ch](https://github.com/USKA-FOS/50ohm-contents-ch).
+The upstream project is [DARC-e-V/50ohm](https://github.com/DARC-e-V/50ohm),
+with German content in
+[DARC-e-V/50ohm-contents-dl](https://github.com/DARC-e-V/50ohm-contents-dl).
+Contact [50ohm@uska.ch](mailto:50ohm@uska.ch) for the Swiss project or
+[50ohm@darc.de](mailto:50ohm@darc.de) for the DARC project.
+The community also uses the
+[50ohm Contribution Matrix room](https://matrix.to/#/#50ohm-contribution:darc.de).

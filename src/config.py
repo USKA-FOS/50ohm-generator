@@ -13,7 +13,24 @@ class Config:
         else:
             self.config = {}
 
-        self.p_data = Path(self.get_config_value("input", "content") if content_path is None else content_path)
+        self.p_data = Path(self.get_config_value("input") if content_path is None else content_path)
+        self.default_language = self._optional_config_value("default_language", "de")
+        resources = self.p_data / "generator_extra_content"
+        available = sorted(path.name for path in resources.iterdir() if path.is_dir()) if resources.is_dir() else []
+        self.languages = self._optional_config_value("languages", available or [self.default_language])
+        if isinstance(self.languages, str):
+            self.languages = json.loads(self.languages)
+        if (
+            not isinstance(self.languages, list)
+            or not self.languages
+            or any(not isinstance(language, str) or not language for language in self.languages)
+        ):
+            raise ValueError("languages must be a non-empty list of language codes")
+        self.language = self._optional_config_value(
+            "language", self.p_data.name if self.p_data.name in self.languages else self.default_language
+        )
+        if self.language not in self.languages:
+            self.languages = [*self.languages, self.language]
 
         self.p_data_toc = self.p_data / "toc"
 
@@ -29,8 +46,9 @@ class Config:
         self.p_data_solutions = self.p_data_contents / "solutions"
 
         self.p_data_fragenkatalog = self.p_data_questions / self.get_config_value("questions", "fragenkatalog3b.json")
-        if self.get_config_value("questions_upstream") is not None:
-            self.p_data_fragenkatalog_upstream = self.p_data_questions / self.get_config_value("questions_upstream")
+        questions_upstream = self._optional_config_value("questions_upstream")
+        if questions_upstream is not None:
+            self.p_data_fragenkatalog_upstream = self.p_data_questions / questions_upstream
         else:
             self.p_data_fragenkatalog_upstream = None
 
@@ -43,6 +61,16 @@ class Config:
 
         self.p_assets = Path("./assets")
         self.p_templates = Path("./templates")
+        self.p_generator_extra_content = self.p_data / "generator_extra_content"
+        self.p_generator_extra_content_default = self.p_generator_extra_content / self.default_language
+        self.p_generator_extra_content_language = self.p_generator_extra_content / self.language
+        self.release_id = self._optional_config_value("release_id")
+        self.beta = self._parse_bool(self._optional_config_value("beta", False))
+        self.feedback_url = self._optional_config_value("feedback_url")
+        # External wrappers may enable the optional live generator status widget.
+        self.generator_status = self._parse_bool(self._optional_config_value("generator_status", True))
+        self.shuffle_answers = self._parse_bool(self._optional_config_value("shuffle_answers", False))
+        self.review_workflow = self._parse_bool(self._optional_config_value("review_workflow", False))
 
     def get_config_value(self, key: str, default=None):
         if key in self.config:
@@ -56,3 +84,21 @@ class Config:
                 f"ERROR: Required value for '{key}' not found."
                 f"Add to config.json or env as '${self.__env_prefix}_{key.upper()}'"
             )
+
+    def _optional_config_value(self, key: str, default=None):
+        if key in self.config:
+            return self.config[key]
+        return os.environ.get(f"{self.__env_prefix}_{key.upper()}", default)
+
+    @staticmethod
+    def _parse_bool(value) -> bool:
+        if isinstance(value, bool):
+            return value
+        if value in (None, ""):
+            return False
+        normalized = str(value).strip().lower()
+        if normalized in {"1", "true", "yes", "on"}:
+            return True
+        if normalized in {"0", "false", "no", "off"}:
+            return False
+        raise ValueError(f"Invalid boolean value: {value!r}")

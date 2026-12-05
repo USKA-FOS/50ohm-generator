@@ -3,7 +3,7 @@ name = "50ohm-de"
 version = "0.1.0"
 description = "Generator für 50ohm.de, die Ausbildungsplattform des DARC e.V."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     "jinja2==3.1.6",
     "mistletoe==1.4.0",
@@ -51,6 +51,22 @@ select = [
     "FLY",
     # Check refurb rules
     "FURB",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"convert_latex.py" = ["E501"]
+"generate_status.py" = ["I001"]
+"src/build.py" = ["E501", "I001"]
+
+[tool.ruff.format]
+quote-style = "preserve"
+exclude = [
+    "build.py",
+    "convert_latex.py",
+    "generate_status.py",
+    "hb_beta.py",
+    "renderer/fifty_ohm_html_renderer.py",
+    "src/build.py",
 ]
 
 [tool.pytest.ini_options]

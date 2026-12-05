@@ -6,8 +6,8 @@
 
         <script src="https://cdn.jsdelivr.net/npm/diff/dist/diff.min.js"></script>
         <script>
-          const BASE_A = "/50ohm-diff-worktrees/main/contents/sections/";
-          const BASE_B = "/50ohm-diff-worktrees/review/contents/sections/";
+          const BASE_A = "/50ohm-diff-worktrees/{{ lang }}/original/contents/sections/";
+          const BASE_B = "/50ohm-diff-worktrees/{{ lang }}/review/contents/sections/";
 
           const params   = new URLSearchParams(window.location.search);
           const filename = params.get("file");
