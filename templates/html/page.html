@@ -9,10 +9,10 @@
     <link rel="icon" href="assets/favicon/icon.svg" type="image/svg+xml">
     <link rel="mask-icon" href="assets/favicon/mask-icon.svg" color="#00ADEF">
     <link href="assets/bootstrap-5.2.0-beta1-dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="assets/style-fiftyohm.css?ts=202312172012">
+    <link rel="stylesheet" href="assets/style-fiftyohm.css?ts=20261205">
     <link rel="stylesheet" href="assets/style-course.css">
     <link rel="stylesheet" href="assets/katex/katex.min.css">
-    <link rel="stylesheet" href="assets/hb_beta.css">{# FIXME: Remove after beta #}
+    <link rel="stylesheet" href="assets/hb_beta.css?ts=20261205">{# FIXME: Remove after beta #}
     <script defer src="assets/katex/katex.min.js"></script>
     <script defer src="assets/katex/auto-render.min.js"></script>
     <script defer src="assets/latex.js"></script>
@@ -171,6 +171,10 @@
                 </div>
                 {% if release_id %}
                   {% include "html/release-footer.html" %}
+                {% elif generator_status %}
+                  <div class="site-footer-release">
+                    {% include "html/generator_status.html" %}
+                  </div>
                 {% endif %}
               </div>
             </footer>
@@ -184,9 +188,6 @@
   </div>
 
   <script src="assets/bootstrap-5.2.0-beta1-dist/js/bootstrap.bundle.min.js"></script>
-  {% if generator_status %}
-    {% include "html/generator_status.html" %}
-  {% endif %}
 </body>
 
 </html>

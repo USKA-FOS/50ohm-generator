@@ -42,7 +42,7 @@ def test_release_inclusion_points_are_conditional() -> None:
     assert "import beta_control, language_controls with context" in page
     assert "{{ beta_control() }}" in page
     assert "{{ language_controls() }}" in page
-    assert "{% if generator_status %}" in page
+    assert "{% elif generator_status %}" in page
     assert '{% include "html/generator_status.html" %}' in page
     assert "assets/language-switch.js" in page
     assert "{% if release_id %}" in page
@@ -115,13 +115,16 @@ def test_browser_answer_shuffle_asset(tmp_path, enabled):
 
 
 @pytest.mark.parametrize("enabled", [None, False, True])
-def test_build_status_reaches_rendered_page(tmp_path, monkeypatch, enabled):
+@pytest.mark.parametrize("release", [None, "stable", "beta"])
+def test_build_status_reaches_rendered_page(tmp_path, monkeypatch, enabled, release):
     from jinja2 import ChoiceLoader, DictLoader
 
     from src.build import Build
 
     (tmp_path / "config").mkdir()
     settings = {"input": str(tmp_path / "input")}
+    if release:
+        settings.update(release_id="preview", beta=release == "beta")
     if enabled is not None:
         settings["generator_status"] = enabled
     (tmp_path / "config/config.json").write_text(json.dumps(settings))
@@ -136,15 +139,25 @@ def test_build_status_reaches_rendered_page(tmp_path, monkeypatch, enabled):
         [
             DictLoader(
                 {
-                    "html/header-language-controls.html": "{% macro beta_control() %}{% endmacro %}"
-                    "{% macro language_controls() %}{% endmacro %}"
+                    "html/header-language-controls.html": "{% macro beta_control() %}"
+                    "{% if release_id and beta %}<div class='header-beta-slot' id='test-beta'>BETA</div>{% endif %}"
+                    "{% endmacro %}{% macro language_controls() %}{% endmacro %}",
+                    "html/release-footer.html": '<div class="site-footer-release" id="test-release">'
+                    'Version: {{ release_id }}</div>',
                 }
             ),
             builder.env.loader,
         ]
     )
     html = builder._Build__build_page("Example")
-    assert ('id="generator_status"' in html) is (enabled is not False)
+    status_visible = enabled is not False and not release
+    assert ('id="generator_status"' in html) is status_visible
+    assert ("id='test-beta'" in html) is (release == "beta")
+    assert ('id="test-release"' in html) is bool(release)
+    if status_visible:
+        assert html.count('id="generator_status"') == 1
+        assert html.index('<footer') < html.index('id="generator_status"') < html.index('</footer>')
+        assert '<div class="site-footer-release">' in html
 
 
 @pytest.mark.parametrize("language", ["en", "rm", "pt-BR"])

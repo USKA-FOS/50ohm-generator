@@ -17,7 +17,7 @@ environment variables. Relative paths are relative to the working directory.
 | `release_id` | `null` | Optional release identifier in the presentation templates. |
 | `beta` | `false` | Show the beta warning when a release identifier is also present. |
 | `feedback_url` | `null` | Optional feedback link used by external presentation templates. |
-| `generator_status` | `true` | Show the live build-status component. It reads `generator_status.json` beside the page; the publishing workflow supplies that file. Disable for static releases without live status updates. |
+| `generator_status` | `true` | Show the live build-status component. It reads `generator_status.json` beside the page; the publishing workflow supplies that file. Disable for static releases without live status updates. A release identifier takes precedence over the status. |
 | `shuffle_answers` | `false` | Include browser answer shuffling in the generated asset. It runs on each page load. Independent of the ordinary random ordering of slide answers. |
 | `review_workflow` | `false` | Show the section/chapter review controls and comparison page. Requires the corresponding review service and comparison worktrees. |
 
@@ -103,3 +103,9 @@ includes `/review_workflow/<language>`. Separate service instances must also
 isolate persistent data, sessions and authentication configuration. Test login,
 reservation, editing and reload together before enabling these controls in a
 published language site.
+
+The build-status component occupies the existing bottom-right release slot
+in the page footer, using the footer grid rather than absolute positioning.
+When `release_id` is provided, the release component is shown instead; when
+it is absent, `generator_status` controls the live status. The two components
+are mutually exclusive. Header and language controls are unaffected.
