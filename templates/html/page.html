@@ -9,7 +9,7 @@
     <link rel="icon" href="assets/favicon/icon.svg" type="image/svg+xml">
     <link rel="mask-icon" href="assets/favicon/mask-icon.svg" color="#00ADEF">
     <link href="assets/bootstrap-5.2.0-beta1-dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="assets/style-fiftyohm.css?ts=20261205">
+    <link rel="stylesheet" href="assets/style-fiftyohm.css?ts=20261206-3">
     <link rel="stylesheet" href="assets/style-course.css">
     <link rel="stylesheet" href="assets/katex/katex.min.css">
     <link rel="stylesheet" href="assets/hb_beta.css?ts=20261205">{# FIXME: Remove after beta #}
@@ -114,8 +114,11 @@
             </li>-->
           </ul>
         </div>
-        <div class="fiftyohm-layout-right">
+        <div class="fiftyohm-layout-right{% if generator_status and not release_id %} header-with-status{% endif %}">
           {{ language_controls() }}
+          {% if generator_status and not release_id %}
+            {% include "html/generator_status.html" %}
+          {% endif %}
         </div>
       </div>
     </div>
@@ -171,10 +174,6 @@
                 </div>
                 {% if release_id %}
                   {% include "html/release-footer.html" %}
-                {% elif generator_status %}
-                  <div class="site-footer-release">
-                    {% include "html/generator_status.html" %}
-                  </div>
                 {% endif %}
               </div>
             </footer>
