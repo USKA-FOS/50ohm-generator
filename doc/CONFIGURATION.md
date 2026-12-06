@@ -104,8 +104,12 @@ isolate persistent data, sessions and authentication configuration. Test login,
 reservation, editing and reload together before enabling these controls in a
 published language site.
 
-The build-status component occupies the existing bottom-right release slot
-in the page footer, using the footer grid rather than absolute positioning.
-When `release_id` is provided, the release component is shown instead; when
-it is absent, `generator_status` controls the live status. The two components
-are mutually exclusive. Header and language controls are unaffected.
+The live build-status component appears in the header below the language
+selector, keeping running and finalizing indicators visible near the top of
+the page. The selector retains its normal alignment with the navigation icons.
+Symmetric grid tracks preserve its vertical position, while the lower track
+holds the compact two-line status without absolute positioning. When
+`release_id` is provided, the release component remains in the footer and the
+live status is hidden. Without it,
+`generator_status` controls live-status visibility. Release headers without
+live status retain their existing language-control alignment.

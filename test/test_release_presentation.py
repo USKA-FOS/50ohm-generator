@@ -42,7 +42,7 @@ def test_release_inclusion_points_are_conditional() -> None:
     assert "import beta_control, language_controls with context" in page
     assert "{{ beta_control() }}" in page
     assert "{{ language_controls() }}" in page
-    assert "{% elif generator_status %}" in page
+    assert "{% if generator_status and not release_id %}" in page
     assert '{% include "html/generator_status.html" %}' in page
     assert "assets/language-switch.js" in page
     assert "{% if release_id %}" in page
@@ -141,7 +141,7 @@ def test_build_status_reaches_rendered_page(tmp_path, monkeypatch, enabled, rele
                 {
                     "html/header-language-controls.html": "{% macro beta_control() %}"
                     "{% if release_id and beta %}<div class='header-beta-slot' id='test-beta'>BETA</div>{% endif %}"
-                    "{% endmacro %}{% macro language_controls() %}{% endmacro %}",
+                    "{% endmacro %}{% macro language_controls() %}<nav id='test-languages'></nav>{% endmacro %}",
                     "html/release-footer.html": '<div class="site-footer-release" id="test-release">'
                     'Version: {{ release_id }}</div>',
                 }
@@ -156,8 +156,10 @@ def test_build_status_reaches_rendered_page(tmp_path, monkeypatch, enabled, rele
     assert ('id="test-release"' in html) is bool(release)
     if status_visible:
         assert html.count('id="generator_status"') == 1
-        assert html.index('<footer') < html.index('id="generator_status"') < html.index('</footer>')
-        assert '<div class="site-footer-release">' in html
+        assert html.index("fiftyohm-layout-outer-head") < html.index('id="generator_status"')
+        assert html.index('id="generator_status"') < html.index("fiftyohm-layout-outer-content")
+        assert html.index("id='test-languages'") < html.index('id="generator_status"')
+        assert "header-with-status" in html
 
 
 @pytest.mark.parametrize("language", ["en", "rm", "pt-BR"])
