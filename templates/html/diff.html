@@ -1,7 +1,7 @@
   <div class="row flex-lg-row align-items-top g-5 py-1">
     <div class="col-lg-10">
-      <h1>Übersicht der Änderungen</h1>
-        <div id="meta">Loading…</div>
+      <h1>{{ ui('diff_heading') }}</h1>
+        <div id="meta">{{ ui('diff_loading') }}</div>
         <pre id="output"></pre>
 
         <script src="https://cdn.jsdelivr.net/npm/diff/dist/diff.min.js"></script>
@@ -16,16 +16,16 @@
           const output = document.getElementById("output");
 
           if (!filename) {
-            meta.textContent = 'No file specified. Add ?file=<filename> to the URL.';
+            meta.textContent = {{ ui('diff_missing_file')|tojson }};
           } else {
             meta.textContent = '';
 
             Promise.all([
-              fetch(BASE_A + filename).then(r => {
+              fetch(BASE_A + filename, {cache: "no-store"}).then(r => {
                 if (!r.ok) throw new Error(`${BASE_A}${filename} — HTTP ${r.status}`);
                 return r.text();
               }),
-              fetch(BASE_B + filename).then(r => {
+              fetch(BASE_B + filename, {cache: "no-store"}).then(r => {
                 if (!r.ok) throw new Error(`${BASE_B}${filename} — HTTP ${r.status}`);
                 return r.text();
               }),
@@ -43,7 +43,7 @@
               });
             })
             .catch(err => {
-              meta.textContent = "Error: " + err.message;
+              meta.textContent = {{ ui('diff_error')|tojson }} + err.message;
             });
           }
         </script>
