@@ -21,7 +21,7 @@ def test_review_diff_loads_fresh_text_and_localizes_messages(language):
     html = env.get_template("html/diff.html").render(lang=language, ui=labels.get)
     assert f"<h1>{labels['diff_heading']}</h1>" in html
     assert f'<div id="meta">{labels["diff_loading"]}</div>' in html
-    script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    script = re.search(r"<script>(.*?)</script>", html, re.DOTALL).group(1)
     harness = r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -55,8 +55,8 @@ async function render(search, revision, status = 200) {
   assert.equal(missing.requests.length, 0);
   assert.equal(missing.elements.meta.textContent, input.labels.diff_missing_file);
   const failed = await render('?file=missing.md', '', 404);
-  assert.equal(failed.elements.meta.textContent,
-    input.labels.diff_error + `/50ohm-diff-worktrees/${input.language}/original/contents/sections/missing.md — HTTP 404`);
+  const missingUrl = `/50ohm-diff-worktrees/${input.language}/original/contents/sections/missing.md`;
+  assert.equal(failed.elements.meta.textContent, input.labels.diff_error + `${missingUrl} — HTTP 404`);
 })().catch(error => {console.error(error); process.exitCode = 1;});
 """
     subprocess.run(
