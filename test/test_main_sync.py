@@ -46,22 +46,22 @@ def test_entrypoint_uses_external_course_titles(monkeypatch):
 @pytest.mark.parametrize("language", ["de", "fr", "it"])
 def test_badges_numbering_in_all_editions(tmp_path, monkeypatch, language):
     source = tmp_path / language
-    for rel in ["toc", "contents/questions", "contents/sections", "contents/slides"]:
+    for rel in ["toc", "contents/chapters", "contents/questions", "contents/sections", "contents/slides"]:
         (source / rel).mkdir(parents=True, exist_ok=True)
     sections = [{"ident": level, "title": level, "class": level, "video_url": None} for level in "NEA"]
     chapters = [
         {
             "ident": "chapter" + level,
             "title": "Chapter " + level,
-            "abstract": "",
             "video_url": None,
             "sections": [section],
         }
         for level, section in zip("NEA", sections, strict=True)
     ]
-    (source / "toc/HB.json").write_text(json.dumps({"abstract": "", "chapters": chapters}))
+    (source / "toc/HB.json").write_text(json.dumps({"chapters": chapters}))
     (source / "contents/questions/fragenkatalog3b.json").write_text('{"sections": []}')
     for level in "NEA":
+        (source / f"contents/chapters/chapter{level}.md").write_text(f"Lead *{level}* über Grüße.\n", encoding="utf-8")
         (source / f"contents/sections/{level}.md").write_text("$U = R I$.\n")
         (source / f"contents/slides/{level}.md").write_text("Example\n")
     monkeypatch.chdir(tmp_path)
@@ -89,6 +89,8 @@ def test_badges_numbering_in_all_editions(tmp_path, monkeypatch, language):
             chapter = (conf.p_build / f"{edition}_chapter_chapter{level}.html").read_text()
             badge = "HB9" if level == "A" else "HB3"
             assert f">{index}. Chapter {level}</h1>" in chapter
+            assert f"<p>Lead <em>{level}</em> über Grüsse.</p>" in chapter
+            assert "<p><p>" not in chapter
             assert f'class="badge {badge}"' in chapter
             section = conf.p_build / f"{edition}_{level}.html"
             assert section.exists() is (level in edition)

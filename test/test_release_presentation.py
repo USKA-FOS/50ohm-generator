@@ -60,7 +60,7 @@ def test_review_controls_are_explicitly_enabled(enabled: bool, language: str) ->
         "edition": "HB",
         "name": "Course",
         "number": 1,
-        "chapter": {"ident": "chapter", "title": "Chapter", "abstract": "", "sections": [], "video_url": None},
+        "chapter": {"ident": "chapter", "title": "Chapter", "sections": [], "video_url": None},
         "section": {"class": "N", "ident": "section", "title": "Section", "content": "Content", "video_url": None},
         "section_id": 1,
         "chapter_id": 1,

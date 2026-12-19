@@ -39,6 +39,7 @@ class Config:
         self.p_data_html = self.p_data_contents / "html"
         self.p_data_photos = self.p_data_contents / "photos"
         self.p_data_pictures = self.p_data_contents / "drawings"
+        self.p_data_chapters = self.p_data_contents / "chapters"
         self.p_data_sections = self.p_data_contents / "sections"
         self.p_data_slides = self.p_data_contents / "slides"
         self.p_data_snippets = self.p_data_contents / "snippets"
