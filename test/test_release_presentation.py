@@ -76,6 +76,8 @@ def test_review_controls_are_explicitly_enabled(enabled: bool, language: str) ->
 
     assert (f"/review_workflow/{language}/api/chapter-widget/1" in chapter) is enabled
     assert (f"/review_workflow/{language}/api/widget/section" in section) is enabled
+    assert ('id="github-edit-button"' in chapter) is enabled
+    assert (f"/edit/review/{language}/main/contents/chapters/chapter.md" in chapter) is enabled
     assert ('id="github-edit-button"' in section) is enabled
     assert (f"/edit/review/{language}/main/contents/sections/section.md" in section) is enabled
     assert ('href="diff.html?file=section.md"' in section) is enabled

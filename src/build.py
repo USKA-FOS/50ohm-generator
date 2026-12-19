@@ -458,6 +458,7 @@ class Build:
                 next_chapter_url=self.navigation.next_chapter_url(chapter),
                 previous_section_url=self.navigation.section_preceding_chapter_url(chapter),
                 next_section_url=self.navigation.section_first_of_chapter_url(chapter),
+                repo=self.config.get_config_value('repo_base_url'),
                 class_map=self.class_map
             )
 
