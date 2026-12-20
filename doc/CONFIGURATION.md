@@ -78,15 +78,18 @@ repository, not to the generator. Node.js is not involved in this mechanism.
 The comparison page fetches Markdown from these two locations on the site host:
 
 ```text
-/50ohm-diff-worktrees/<language>/original/contents/sections/<filename>
-/50ohm-diff-worktrees/<language>/review/contents/sections/<filename>
+/50ohm-diff-worktrees/<language>/original/contents/<content>/<filename>
+/50ohm-diff-worktrees/<language>/review/contents/<content>/<filename>
 ```
 
-`language` comes from the build configuration (`lang` in Jinja). The
-`diff.html?file=<filename>` link remains relative to the language site. The
-browser compares the two fetched texts. The server must expose the reference
+`language` comes from the build configuration (`lang` in Jinja). `content` is
+either `chapters` or `sections` depending on the content type to be diffed. The
+`diff.html?file=<content>/<filename>` link remains relative to the language site.
+The browser compares the two fetched texts. The server must expose the reference
 snapshot under `original` and the reviewed files under `review`, separately
 for each language. The generator neither creates nor updates those worktrees.
+Instead, updating the `review` worktree is part of the deployment action and
+the `original` worktree is updated manually when neede when needed.
 
 ## Review workflow widgets
 
