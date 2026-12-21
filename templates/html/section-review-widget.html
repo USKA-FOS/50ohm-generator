@@ -52,8 +52,8 @@
           body: JSON.stringify({stage: sel.value}),
         });
         if (r.ok) { await reload(div, server, item); }
-        else { var d = await r.json(); alert(d.detail || 'Fehler'); btn.disabled = false; }
-      } catch (e) { alert('Verbindungsfehler'); btn.disabled = false; }
+        else { var d = await r.json(); alert(d.detail || {{ ui('alert_error_json') }}); btn.disabled = false; }
+      } catch (e) { alert({{ ui('alert_connection_error_json') }}); btn.disabled = false; }
     }
 
     async function changeStatus(div, server, item) {
@@ -67,15 +67,15 @@
           body: JSON.stringify({status: sel.value}),
         });
         if (r.ok) { await reload(div, server, item); }
-        else { var d = await r.json(); alert(d.detail || 'Fehler'); btn.disabled = false; }
-      } catch (e) { alert('Verbindungsfehler'); btn.disabled = false; }
+        else { var d = await r.json(); alert(d.detail || {{ ui('alert_error_json') }}); btn.disabled = false; }
+      } catch (e) { alert({{ ui('alert_connection_error_json') }}); btn.disabled = false; }
     }
 
     async function load() {
       var div = document.getElementById('workflow-control');
       if (!div) return;
       try {
-        var r = await fetch('/review_workflow/api/widget/{{ markdown|replace('.md', '') }}', {credentials: 'include'});
+        var r = await fetch('/review_workflow/{{ lang }}/api/widget/{{ markdown|replace('.md', '') }}', {credentials: 'include'});
         if (r.ok) await inject(div, await r.text());
         else div.style.display = 'none';
       } catch (e) { div.style.display = 'none'; }

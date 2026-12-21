@@ -1,3 +1,5 @@
+from functools import partial
+
 import mistletoe
 import pytest
 
@@ -7,13 +9,15 @@ from test.util import paragraph
 
 
 @pytest.mark.html
-def test_photo_html():
+def test_photo_html(de_ui_labels):
     assertions = {
         "[photo:123:abc:Text]": FiftyOhmHtmlRenderer.render_photo_helper("123", "abc", "Text", "TODO", ""),
     }
 
     for assertion in assertions:
-        assert mistletoe.markdown(assertion, FiftyOhmHtmlRenderer) == paragraph(assertions[assertion])
+        renderer = partial(FiftyOhmHtmlRenderer, ui_labels=de_ui_labels)
+        expected = paragraph(assertions[assertion]).replace("{FIGURE_LABEL}", de_ui_labels["figure_label"])
+        assert mistletoe.markdown(assertion, renderer) == expected
 
 
 @pytest.mark.latex

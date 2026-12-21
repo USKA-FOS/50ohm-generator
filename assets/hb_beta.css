@@ -22,13 +22,10 @@
 /* For the generator status */
 #generator_status {
   white-space: pre;
-  position: absolute;
-  top: 0;
-  right: 0;
-  color: white;
+  color: inherit;
   text-align: right;
   font-size: small;
-  margin: 10px;
+  margin: 0;
 }
 
 .dot {
