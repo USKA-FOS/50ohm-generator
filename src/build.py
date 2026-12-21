@@ -424,6 +424,26 @@ class Build:
         except FileNotFoundError:
             tqdm.write(f"\033[31mPhoto #{id} not found\033[0m")
 
+    def __chapter_abstract(self, chapter: dict) -> str:
+        chapter_file = self.config.p_data_chapters / f"{chapter['ident']}.md"
+        if not chapter_file.exists():
+            tqdm.write(f"\033[31mChapter lead {chapter_file} not found\033[0m")
+            # TODO : Fallback. Remove when markdowns exist in all languages
+            if "abstract" in chapter:
+                return f"<p>{chapter['abstract']}</p>"
+            else:
+                return ""
+        text = chapter_file.read_text(encoding="utf-8").replace("ß", "ss")
+        with FiftyOhmHtmlRenderer(
+            question_renderer=self.__build_question,
+            picture_handler=self.__picture_handler,
+            photo_handler=self.__photo_handler,
+            include_handler=self.__include_handler,
+            ui_labels=self.ui_labels,
+            navigation=self.navigation,
+        ) as renderer:
+            return renderer.render_inner(Document(text))
+
     def __build_chapter_index(self, edition, edition_name, number, chapter):
         chapter_template = self.env.get_template("html/chapter.html")
 
@@ -433,10 +453,12 @@ class Build:
                 name=edition_name,
                 number=number,
                 chapter=chapter,
+                abstract=self.__chapter_abstract(chapter),
                 previous_chapter_url=self.navigation.previous_chapter_url(chapter),
                 next_chapter_url=self.navigation.next_chapter_url(chapter),
                 previous_section_url=self.navigation.section_preceding_chapter_url(chapter),
                 next_section_url=self.navigation.section_first_of_chapter_url(chapter),
+                repo=self.config.get_config_value('repo_base_url'),
                 class_map=self.class_map
             )
 
