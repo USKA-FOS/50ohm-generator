@@ -68,6 +68,14 @@ Issue form `feedback-<language>.yml`. Its prefilled title contains
 are URL-encoded so that spaces, accents and query-string characters remain
 part of the title. No Issue is created automatically.
 
+Solution pages also provide edit, feedback and comparison buttons when
+`review_workflow` is enabled. The edit button targets
+`review/<language>/main/contents/solutions/<question>.md`; it edits the solution
+explanation, not the question or its answers. Feedback uses the same language
+Issue form, with title `[Review-Feedback] <language>/solutions/<question>.md`.
+Edit and feedback buttons are omitted if `repo_base_url` is not configured.
+All three solution buttons are omitted when review mode is disabled.
+
 The content repository must publish one corresponding form for each language
 used by these links. Make the forms available on its default branch before
 publishing pages that link to them. The form files belong to the content
@@ -83,7 +91,7 @@ The comparison page fetches Markdown from these two locations on the site host:
 ```
 
 `language` comes from the build configuration (`lang` in Jinja). `content` is
-either `chapters` or `sections` depending on the content type to be diffed. The
+`chapters`, `sections` or `solutions` depending on the content type to be diffed. The
 `diff.html?file=<content>/<filename>` link remains relative to the language site.
 The browser compares the two fetched texts. Both requests use `cache: "no-store"`
 to read the current files rather than reuse a cached review. The page labels

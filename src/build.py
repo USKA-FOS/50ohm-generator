@@ -851,7 +851,12 @@ class Build:
                         )
                         solution_template = self.env.get_template("html/solution.html")
                         solution = renderer.render(Document(content))
-                        page = solution_template.render(question=question, solution=solution, number=solution_file.stem)
+                        page = solution_template.render(
+                            question=question,
+                            solution=solution,
+                            number=solution_file.stem,
+                            repo=self.config._optional_config_value("repo_base_url"),
+                        )
                         page = self.__build_page(page, course_wrapper=False)
                         file.write(page)
 
