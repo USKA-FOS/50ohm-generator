@@ -233,6 +233,35 @@ span.morse_char:last-child {
   padding-right: 0;
 }
 
+/* Playable morse code (assets/morse-sounder.js) */
+span.morse-playable {
+  display: inline-block;
+  cursor: pointer;
+  border-radius: 0.25rem;
+  /* At least 24x24px to click on; the margin keeps the layout unchanged */
+  padding: 0.6rem 0.5rem;
+  margin: -0.6rem -0.5rem;
+  transition: background-color 0.15s;
+}
+
+span.morse-playable:hover,
+span.morse-playable:focus-visible {
+  background-color: rgba(172, 45, 36, 0.12);
+  outline: none;
+}
+
+span.morse-playable:focus-visible {
+  box-shadow: 0 0 0 1px #ac2d24;
+}
+
+span.morse-playing {
+  background-color: rgba(172, 45, 36, 0.18);
+}
+
+span.morse_char.morse-active {
+  color: #ac2d24;
+}
+
 span.formula {
   display: block;
   text-align: center;
