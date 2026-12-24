@@ -31,7 +31,7 @@
       if (!Ctx) return null;
       audioCtx = new Ctx();
     }
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (audioCtx.state !== "running") audioCtx.resume();
     return audioCtx;
   }
 
