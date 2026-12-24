@@ -1,4 +1,5 @@
 import re
+from html import escape
 
 from jinja2 import Environment, FileSystemLoader
 from mistletoe import Document, HtmlRenderer
@@ -157,13 +158,12 @@ class FiftyOhmHtmlRenderer(HtmlRenderer):
         return " ".join("".join(str(symbol) for symbol in char) for char in morse_code)
 
     @staticmethod
-    def render_morse_helper(morse_code, playable):
+    def render_morse_helper(morse_code, playable, play_label):
         if playable:
             encoded = FiftyOhmHtmlRenderer.encode_morse_helper(morse_code)
             result = (
                 f'<span class="morse morse-playable" data-morse="{encoded}" '
-                'role="button" tabindex="0" title="Morsezeichen abspielen">'
-            )
+                f'role="button" tabindex="0" title="{escape(play_label)}">')
         else:
             result = '<span class="morse">'
         for char in morse_code:
@@ -184,7 +184,10 @@ class FiftyOhmHtmlRenderer(HtmlRenderer):
 
     def render_morse(self, token):
         morse_code = Morse.convert_to_morse_code(token.content)
-        return self.render_morse_helper(morse_code, playable=self.morse_playable)
+        return self.render_morse_helper(morse_code,
+                                        playable=self.morse_playable,
+                                        play_label=self.ui_labels.get("morse_play_label", "")
+                                        )
 
     @staticmethod
     def render_tag_helper(type, content, margin_id, margin_anchor_id):

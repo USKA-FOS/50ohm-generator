@@ -6,20 +6,26 @@ from test.util import paragraph
 
 
 @pytest.mark.html
-def test_morse_html():
+def test_morse_html(de_ui_labels):
+    label = de_ui_labels["morse_play_label"]
     assertions = {
-        "[morse:a]": FiftyOhmHtmlRenderer.render_morse_helper([[1, 2]], playable=True),
-        "[morse:a] abc [morse:a]": f"{FiftyOhmHtmlRenderer.render_morse_helper([[1, 2]], playable=True)} abc {FiftyOhmHtmlRenderer.render_morse_helper([[1, 2]], playable=True)}",  # noqa: E501
-        "[morse: a]": FiftyOhmHtmlRenderer.render_morse_helper([[1, 2]], playable=True),
-        "[morse: aaa]": FiftyOhmHtmlRenderer.render_morse_helper([[1, 2], [1, 2], [1, 2]], playable=True),
-        "[morse: a a]": FiftyOhmHtmlRenderer.render_morse_helper([[1, 2], [3], [1, 2]], playable=True),
+        "[morse:a]": FiftyOhmHtmlRenderer.render_morse_helper([[1, 2]], playable=True, play_label=label),
+        "[morse:a] abc [morse:a]": f"{FiftyOhmHtmlRenderer.render_morse_helper([[1, 2]], playable=True, play_label=label)} abc {FiftyOhmHtmlRenderer.render_morse_helper([[1, 2]], playable=True, play_label=label)}",  # noqa: E501
+        "[morse: a]": FiftyOhmHtmlRenderer.render_morse_helper([[1, 2]], playable=True, play_label=label),
+        "[morse: aaa]": FiftyOhmHtmlRenderer.render_morse_helper(
+            [[1, 2], [1, 2], [1, 2]], playable=True, play_label=label
+        ),
+        "[morse: a a]": FiftyOhmHtmlRenderer.render_morse_helper(
+            [[1, 2], [3], [1, 2]], playable=True, play_label=label
+        ),
         "[morse: db0]": FiftyOhmHtmlRenderer.render_morse_helper(
-            [[2, 1, 1], [2, 1, 1, 1], [2, 2, 2, 2, 2]], playable=True
+            [[2, 1, 1], [2, 1, 1, 1], [2, 2, 2, 2, 2]], playable=True, play_label=label
         ),
     }
 
-    for assertion in assertions:
-        assert mistletoe.markdown(assertion, FiftyOhmHtmlRenderer) == paragraph(assertions[assertion])
+    with FiftyOhmHtmlRenderer(ui_labels=de_ui_labels) as renderer:
+        for assertion in assertions:
+            assert renderer.render(mistletoe.Document(assertion)) == paragraph(assertions[assertion])
 
 
 @pytest.mark.html
@@ -45,3 +51,10 @@ def test_morse_slides_not_playable():
     assert "morse-playable" not in html
     assert "data-morse" not in html
     assert '<span class="morse">' in html
+
+
+@pytest.mark.html
+def test_morse_html_play_label():
+    with FiftyOhmHtmlRenderer(ui_labels={"morse_play_label": 'Écouter "Morse"'}) as renderer:
+        html = renderer.render(mistletoe.Document("[morse:a]"))
+    assert 'title="Écouter &quot;Morse&quot;"' in html

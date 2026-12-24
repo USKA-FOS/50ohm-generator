@@ -6,7 +6,7 @@ from renderer.fifty_ohm_latex_renderer import FiftyOhmLaTeXRenderer
 
 
 @pytest.mark.html
-def test_table_html():
+def test_table_html(de_ui_labels):
     assertions = {
         "| l: a |": '<table class="table table-hover">\n<thead>\n<tr>\n<th style="text-align: left;">a</th>\n</tr>\n</thead>\n</table>\n',  # noqa: E501
         "| r: a |": '<table class="table table-hover">\n<thead>\n<tr>\n<th style="text-align: right;">a</th>\n</tr>\n</thead>\n</table>\n',  # noqa: E501
@@ -21,7 +21,7 @@ def test_table_html():
         "| l: abc | r: abc | X: abc |\n| 123 | 456 | 789 | \n | 987 | 654 | 321 | ": '<table class="table table-hover">\n<thead>\n<tr>\n<th style="text-align: left;">abc</th>\n<th style="text-align: right;">abc</th>\n<th>abc</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td style="text-align: left;">123</td>\n<td style="text-align: right;">456</td>\n<td>789</td>\n</tr>\n<tr>\n<td style="text-align: left;">987</td>\n<td style="text-align: right;">654</td>\n<td>321</td>\n</tr>\n</tbody>\n</table>\n',  # noqa: E501
     }
 
-    with FiftyOhmHtmlRenderer() as renderer:
+    with FiftyOhmHtmlRenderer(ui_labels=de_ui_labels) as renderer:
         for assertion in assertions:
             assert renderer.render(Document(assertion)) == assertions[assertion]
 
