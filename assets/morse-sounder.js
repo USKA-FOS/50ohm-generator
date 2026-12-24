@@ -146,6 +146,7 @@
     var el = e.target.closest && e.target.closest(".morse-playable");
     if (!el) return;
     e.preventDefault();
+    if (e.repeat) return; // key held down
     toggle(el);
   });
 
