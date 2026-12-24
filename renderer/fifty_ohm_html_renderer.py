@@ -157,7 +157,7 @@ class FiftyOhmHtmlRenderer(HtmlRenderer):
         return " ".join("".join(str(symbol) for symbol in char) for char in morse_code)
 
     @staticmethod
-    def render_morse_helper(morse_code, playable=False):
+    def render_morse_helper(morse_code, playable):
         if playable:
             encoded = FiftyOhmHtmlRenderer.encode_morse_helper(morse_code)
             result = (
