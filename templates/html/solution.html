@@ -1,5 +1,16 @@
 <div class="card" role="alert">
 	<h2 class="card-header text-bg-warning bg-opacity-50">
+		{% if review_workflow %}
+		<span class="btn-group float-end" role="group">
+			{% if repo %}
+			{% set edit_file = "contents/solutions/" ~ number ~ ".md" %}
+			{% include "html/edit-button.html" %}
+			<a class="btn btn-info" target="_blank" href="{{ repo }}/issues/new?template=feedback-{{ lang|urlencode }}.yml&title={{ ('[Review-Feedback] ' ~ lang ~ '/solutions/' ~ number ~ '.md')|urlencode }}" title="{{ ui('open_issue_title') }}"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-exclamation-square" viewBox="0 0 16 16"><path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"/><path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"/></svg></a>
+			{% endif %}
+			{% set diff_file = "solutions/" ~ number ~ ".md" %}
+			{% include "html/diff-button.html" %}
+		</span>
+		{% endif %}
 		<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="currentColor" aria-hidden="true" focusable="false" style="width: 1.1em; height: 1.1em; vertical-align: -0.1em;">
 			<path d="M420.9 448C428.2 425.7 442.8 405.5 459.3 388.1C492 353.7 512 307.2 512 256C512 150 426 64 320 64C214 64 128 150 128 256C128 307.2 148 353.7 180.7 388.1C197.2 405.5 211.9 425.7 219.1 448L420.8 448zM416 496L224 496L224 512C224 556.2 259.8 592 304 592L336 592C380.2 592 416 556.2 416 512L416 496zM312 176C272.2 176 240 208.2 240 248C240 261.3 229.3 272 216 272C202.7 272 192 261.3 192 248C192 181.7 245.7 128 312 128C325.3 128 336 138.7 336 152C336 165.3 325.3 176 312 176z"/>
 		</svg>
