@@ -302,6 +302,13 @@ span.formula {
     width: 59.3%;
   }
 
+  /* Already limited by the width of the surrounding list */
+  .course li p,
+  .course li ul,
+  .course li ol {
+    width: auto;
+  }
+
   .course iframe.circuitjs-simulation {
     width: 59.3%;
   }
