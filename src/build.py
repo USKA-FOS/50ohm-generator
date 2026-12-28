@@ -832,6 +832,8 @@ class Build:
             self.__build_course_page(snippets, "diff", "diff")
         self.__build_html_page(contents, "pruefung")
         self.__build_html_page(contents, "infos")
+        self.__build_html_page(contents, "imprint")
+        self.__build_html_page(contents, "privacy")
         self.__build_html_page(contents, "suche")
 
     def build_solutions(self):
