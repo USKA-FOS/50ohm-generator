@@ -31,7 +31,7 @@
       if (!Ctx) return null;
       audioCtx = new Ctx();
     }
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (audioCtx.state !== "running") audioCtx.resume();
     return audioCtx;
   }
 
@@ -146,6 +146,7 @@
     var el = e.target.closest && e.target.closest(".morse-playable");
     if (!el) return;
     e.preventDefault();
+    if (e.repeat) return; // key held down
     toggle(el);
   });
 
