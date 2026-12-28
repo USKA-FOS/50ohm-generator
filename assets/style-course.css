@@ -22,7 +22,7 @@
 .question:not(.for-solution) {
   padding: 1ex;
   background: #ddd;
-  margin-top: 2em;
+  margin-top: 1em;
   margin-bottom: 2em;
   position: relative;
 }
@@ -38,7 +38,7 @@
 
 .solution {
   margin-top: -1.5em;
-  margin-bottom: 1em;
+  margin-bottom: 2em;
   text-align: end;
 }
 
