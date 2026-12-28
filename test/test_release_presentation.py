@@ -60,7 +60,7 @@ def test_review_controls_are_explicitly_enabled(enabled: bool, language: str) ->
         "edition": "HB",
         "name": "Course",
         "number": 1,
-        "chapter": {"ident": "chapter", "title": "Chapter", "abstract": "", "sections": [], "video_url": None},
+        "chapter": {"ident": "chapter", "title": "Chapter", "sections": [], "video_url": None},
         "section": {"class": "N", "ident": "section", "title": "Section", "content": "Content", "video_url": None},
         "section_id": 1,
         "chapter_id": 1,
@@ -69,16 +69,19 @@ def test_review_controls_are_explicitly_enabled(enabled: bool, language: str) ->
         "repo": "https://example.invalid/repo",
     }
     comparison = env.get_template("html/diff.html").render()
-    assert f'const BASE_A = "/50ohm-diff-worktrees/{language}/original/contents/sections/";' in comparison
-    assert f'const BASE_B = "/50ohm-diff-worktrees/{language}/review/contents/sections/";' in comparison
+    assert f'const BASE_A = "/50ohm-diff-worktrees/{language}/original/contents/";' in comparison
+    assert f'const BASE_B = "/50ohm-diff-worktrees/{language}/review/contents/";' in comparison
     chapter = env.get_template("html/chapter.html").render(**common)
     section = env.get_template("html/section.html").render(**common)
 
     assert (f"/review_workflow/{language}/api/chapter-widget/1" in chapter) is enabled
     assert (f"/review_workflow/{language}/api/widget/section" in section) is enabled
+    assert ('id="github-edit-button"' in chapter) is enabled
+    assert (f"/edit/review/{language}/main/contents/chapters/chapter.md" in chapter) is enabled
     assert ('id="github-edit-button"' in section) is enabled
     assert (f"/edit/review/{language}/main/contents/sections/section.md" in section) is enabled
-    assert ('href="diff.html?file=section.md"' in section) is enabled
+    assert ('href="diff.html?file=chapters/chapter.md"' in chapter) is enabled
+    assert ('href="diff.html?file=sections/section.md"' in section) is enabled
 
     for filename in ("section.md", "section & ü.md"):
         html = env.get_template("html/section.html").render(**{**common, "markdown": filename})
