@@ -1,6 +1,20 @@
 {
-  "input" : "/home/your_path_to/50ohm-contents-dl",
-  "questions" : "fragenkatalog3b.json",
-  "questions_upstream" : null,
-  "repo_base_url" : null
+  "input": "/home/your_path_to/50ohm-contents-ch",
+  "output": "./build",
+  "questions": "fragenkatalog3b.json",
+  "questions_upstream": null,
+  "repo_base_url": null,
+  "language": "de",
+  "default_language": "de",
+  "languages": [
+    "de",
+    "fr",
+    "it"
+  ],
+  "release_id": null,
+  "beta": false,
+  "feedback_url": null,
+  "generator_status": true,
+  "shuffle_answers": false,
+  "review_workflow": false
 }
