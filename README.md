@@ -34,6 +34,10 @@ Edit `config/config.json` to set `input` to the prepared content directory,
 Set `language` and `languages` to the languages actually being published.
 The local configuration file is ignored by Git.
 
+Use `OHM_CONFIG=path/to/config.json` to select a different configuration, for
+example `config/publication.json.example` for shuffled answers without editorial
+rationale. See the configuration reference for the parameters and defaults.
+
 The input must provide the files referenced by its tables of contents:
 
 ```text

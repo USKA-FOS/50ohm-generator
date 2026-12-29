@@ -16,5 +16,6 @@
   "feedback_url": null,
   "generator_status": true,
   "shuffle_answers": false,
+  "show_rationale": true,
   "review_workflow": false
 }

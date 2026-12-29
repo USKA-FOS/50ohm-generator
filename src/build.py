@@ -387,7 +387,7 @@ class Build:
                 alt_text_answers=alt_text_answers,
                 alt_text_question=alt_text_question,
                 has_solution=solution_file.exists(),
-                rationale=rationale,
+                rationale=rationale if self.config.show_rationale else None,
             )
 
     def __build_question_slide(self, input):

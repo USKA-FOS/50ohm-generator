@@ -1,8 +1,11 @@
 # Generator configuration
 
 Run the generator from the repository root. Settings are read from
-`config/config.json`. JSON keys take precedence over `OHM_<UPPERCASE_KEY>`
-environment variables. Relative paths are relative to the working directory.
+`config/config.json` by default. Select another file with `OHM_CONFIG` or the
+embedding argument `Config(config_file=...)` (the argument takes precedence).
+An explicitly selected missing file is an error. JSON keys take precedence over
+`OHM_<UPPERCASE_KEY>` environment variables. Relative paths, including those in
+an alternate file, remain relative to the working directory.
 
 | Key | Default | Purpose |
 | --- | --- | --- |
@@ -19,11 +22,30 @@ environment variables. Relative paths are relative to the working directory.
 | `feedback_url` | `null` | Optional feedback link used by external presentation templates. |
 | `generator_status` | `true` | Show the live build-status component. It reads `generator_status.json` beside the page; the publishing workflow supplies that file. Disable for static releases without live status updates. A release identifier takes precedence over the status. |
 | `shuffle_answers` | `false` | Include browser answer shuffling in the generated asset. It runs on each page load. Independent of the ordinary random ordering of slide answers. |
+| `show_rationale` | `true` | Include editorial rationale in generated question HTML. Set false for public sites; canonical/catalog data is retained unchanged. Solution question summaries do not display rationale. |
 | `review_workflow` | `false` | Show the section/chapter review controls and comparison page. Requires the corresponding review service and comparison worktrees. |
 
 Boolean settings accept JSON booleans or `true/false`, `yes/no`, `on/off`,
 `1/0` environment values. `input`, `output` constructor overrides are available
 as `Config(content_path=..., build_path=...)` for embedding and tests.
+
+## Publication and review configurations
+
+The complete `config/publication.json.example` enables browser answer shuffling
+and hides editorial rationale for a public site. Adjust the input/output paths,
+language, release identifier and feedback endpoint to the deployment. A null
+feedback URL leaves feedback unconfigured; replace it with the actual endpoint
+when feedback is required. The example does not install or publish any content.
+
+```bash
+OHM_CONFIG=config/publication.json.example uv run --locked python build.py
+```
+
+For editorial review, use a separate file/output with `shuffle_answers: false`,
+`show_rationale: true` and, when the review service is installed,
+`review_workflow: true`. `generator_status` requires a publishing workflow that
+supplies its status file; keep it false for ordinary static publication.
+These settings are independent; shuffling does not itself select a site type.
 
 ## Content and presentation resources
 
@@ -54,7 +76,7 @@ Python 3.14 is the project runtime. Install the locked dependencies with
 uv run --locked python -m pytest -q
 uv run --locked ruff check
 uv run --locked ruff format --check
-node --test test/language-switch.test.cjs test/latex-unit-macros.test.cjs
+node --test test/language-switch.test.cjs test/latex-unit-macros.test.cjs test/answer-shuffle.test.cjs
 ```
 
 Node.js is used only for these JavaScript regression tests, using its built-in

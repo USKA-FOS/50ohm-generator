@@ -1,0 +1,15 @@
+{
+  "input": "../prepared-content/de",
+  "output": "./build-public/de",
+  "questions": "fragenkatalog_4.json",
+  "questions_upstream": null,
+  "language": "de",
+  "languages": ["de", "fr", "it"],
+  "release_id": "v1.0.0-beta.1",
+  "beta": true,
+  "feedback_url": null,
+  "generator_status": false,
+  "shuffle_answers": true,
+  "show_rationale": false,
+  "review_workflow": false
+}
