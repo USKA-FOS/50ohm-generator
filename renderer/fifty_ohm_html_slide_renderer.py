@@ -20,6 +20,9 @@ class FiftyOhmHtmlSlideRenderer(FiftyOhmHtmlRenderer):
     def render_slide_break(self, token):
         inner = self.render_inner(token)
 
+        if not inner.strip() and any(type(child).__name__ == "Question" for child in token.children):
+            return ""  # A filtered question must not leave an empty slide.
+
         if token.attribute is None:
             return f"<section>\n{inner}\n</section>\n"
         else:

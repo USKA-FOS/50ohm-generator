@@ -69,3 +69,59 @@ def test_publication_example_loads_with_expected_presentation(monkeypatch):
     assert config.show_rationale is False
     assert config.review_workflow is False
     assert config.generator_status is False
+    assert config.hide_missing_questions is True
+    assert config.buttons["edit"] is False
+
+
+@pytest.mark.parametrize('template', ['section', 'chapter'])
+def test_toolbar_controls_are_independent_and_keep_feature_requirements(template):
+    env = Environment(loader=FileSystemLoader(Path(__file__).resolve().parents[1] / 'templates'))
+    env.globals.update(ui=lambda key: 'Translated ' + key, review_workflow=True, lang='fr')
+    context = dict(
+        edition='NE',
+        name='Course',
+        number=1,
+        markdown='section.md',
+        chapter={'ident': 'chapter', 'title': 'Chapter', 'sections': [], 'video_url': 'https://example.invalid/video'},
+        section={
+            'class': 'N',
+            'ident': 'section',
+            'title': 'Section',
+            'content': 'Content',
+            'video_url': 'https://example.invalid/video',
+        },
+        section_id=1,
+        chapter_id=1,
+        class_map={'N': 'HB3'},
+        repo='https://example.invalid/repo',
+    )
+    page = env.get_template(f'html/{template}.html')
+    ordinary = page.render(**context)
+    disabled = {key: False for key in Config.BUTTON_NAMES}
+    hidden = page.render(**context, buttons=disabled)
+    assert 'https://example.invalid/video' in ordinary
+    assert 'https://example.invalid/video' not in hidden
+    assert 'id="github-edit-button"' in ordinary
+    assert 'id="github-edit-button"' not in hidden
+    assert 'diff.html?file=' in ordinary
+    assert 'diff.html?file=' not in hidden
+    assert 'NE_slide_chapter.html' not in hidden
+    assert 'href="/hm"' not in hidden
+    assert 'quiz-mode-toggle' not in ordinary
+    assert 'btn btn-info' not in hidden
+    for key, marker in [
+        ('edit', 'id="github-edit-button"'),
+        ('diff', 'diff.html?file='),
+        ('video', 'https://example.invalid/video'),
+        ('slides', 'NE_slide_chapter.html'),
+        ('download_tools', 'href="/hm"'),
+        ('quiz_mode', 'quiz-mode-toggle'),
+    ]:
+        rendered = page.render(**context, buttons={**disabled, key: True})
+        assert marker in rendered
+    quiz = page.render(**context, buttons={'quiz_mode': True})
+    assert 'Translated quiz_mode_show_questions' in quiz
+    env.globals['review_workflow'] = False
+    rendered = page.render(**context, buttons={'edit': True, 'diff': True})
+    assert 'id="github-edit-button"' not in rendered
+    assert 'diff.html?file=' not in rendered

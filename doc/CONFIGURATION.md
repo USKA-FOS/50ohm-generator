@@ -23,6 +23,8 @@ an alternate file, remain relative to the working directory.
 | `generator_status` | `true` | Show the live build-status component. It reads `generator_status.json` beside the page; the publishing workflow supplies that file. Disable for static releases without live status updates. A release identifier takes precedence over the status. |
 | `shuffle_answers` | `false` | Include browser answer shuffling in the generated asset. It runs on each page load. Independent of the ordinary random ordering of slide answers. |
 | `show_rationale` | `true` | Include editorial rationale in generated question HTML. Set false for public sites; canonical/catalog data is retained unchanged. Solution question summaries do not display rationale. |
+| `hide_missing_questions` | `false` | Omit questions absent from the primary catalog, retired questions and empty text-only questions from cards, slides, search and solution pages. |
+| `buttons` | `{}` | Optional per-button boolean overrides; omitted entries preserve the existing behavior. |
 | `review_workflow` | `false` | Show the section/chapter review controls and comparison page. Requires the corresponding review service and comparison worktrees. |
 
 Boolean settings accept JSON booleans or `true/false`, `yes/no`, `on/off`,
@@ -46,6 +48,43 @@ For editorial review, use a separate file/output with `shuffle_answers: false`,
 `review_workflow: true`. `generator_status` requires a publishing workflow that
 supplies its status file; keep it false for ordinary static publication.
 These settings are independent; shuffling does not itself select a site type.
+
+## Question visibility and toolbar buttons
+
+`hide_missing_questions: true` filters before rendering and indexing. Questions
+with an empty statement and a question image remain available, including legacy
+images declared in `metadata3b.json`. Image/metadata errors on otherwise valid
+questions are not a reason to hide them. Source catalogs and Markdown are never
+modified. Existing generated solution pages for omitted questions are removed.
+Start from a clean output directory when changing publication profiles.
+
+A filtered build writes `omitted-questions.json` in its output root when the
+question index is generated. It lists each omitted number once, its reason
+(`missing`, `retired` or `empty`) and the contexts where it was encountered.
+Archive this diagnostic outside the published tree if it should not be public.
+With filtering disabled, the existing missing/deleted placeholders remain.
+
+`buttons` accepts the following boolean keys. Unknown keys and non-boolean
+values are errors. `OHM_BUTTONS` accepts a JSON object.
+
+| Button | Default when omitted | Scope |
+| --- | --- | --- |
+| `video` | Visible when a video URL exists | Chapter and section toolbar. |
+| `slides` | Visible | Chapter and section toolbar. |
+| `download_tools` | Visible | Existing `/hm` link. |
+| `edit` | Existing repository/review conditions | GitHub editing button. |
+| `review_feedback` | Visible when a repository URL exists | Existing section GitHub Issue button. |
+| `diff` | Existing review condition | Markdown comparison button. |
+| `quiz_mode` | Hidden | Browser toggle between question-only and complete page views. |
+
+A true value does not bypass a missing video, repository or disabled review
+service. These switches control existing toolbar buttons only: they do not
+change workflow reservations, the public release feedback form, or the quiz
+answer shuffle. The `data-quiz-shown` HTML attribute is unchanged.
+
+When enabling `quiz_mode`, add `quiz_mode_show_questions`, `quiz_mode_show_all`
+and `quiz_mode_no_questions` to the content language labels. Existing German
+browser fallbacks remain available for older content installations.
 
 ## Content and presentation resources
 

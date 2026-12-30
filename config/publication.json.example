@@ -11,5 +11,15 @@
   "generator_status": false,
   "shuffle_answers": true,
   "show_rationale": false,
-  "review_workflow": false
+  "review_workflow": false,
+  "hide_missing_questions": true,
+  "buttons": {
+    "video": true,
+    "slides": true,
+    "download_tools": false,
+    "edit": false,
+    "review_feedback": false,
+    "diff": false,
+    "quiz_mode": false
+  }
 }

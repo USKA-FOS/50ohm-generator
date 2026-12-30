@@ -5,6 +5,7 @@ from pathlib import Path
 
 class Config:
     __env_prefix = "OHM"
+    BUTTON_NAMES = {"video", "slides", "download_tools", "edit", "review_feedback", "diff", "quiz_mode"}
 
     def __init__(self, content_path: str = None, build_path: str = None, config_file: str = None):
         selected_file = config_file or os.environ.get("OHM_CONFIG")
@@ -76,6 +77,15 @@ class Config:
         self.generator_status = self._parse_bool(self._optional_config_value("generator_status", True))
         self.shuffle_answers = self._parse_bool(self._optional_config_value("shuffle_answers", False))
         self.show_rationale = self._parse_bool(self._optional_config_value("show_rationale", True))
+        self.hide_missing_questions = self._parse_bool(self._optional_config_value("hide_missing_questions", False))
+        self.buttons = self._optional_config_value("buttons", {})
+        if isinstance(self.buttons, str):
+            self.buttons = json.loads(self.buttons)
+        if not isinstance(self.buttons, dict):
+            raise ValueError("buttons must be a JSON object")
+        unknown = set(self.buttons) - self.BUTTON_NAMES
+        if unknown or any(not isinstance(value, bool) for value in self.buttons.values()):
+            raise ValueError(f"buttons requires known keys and JSON boolean values; unknown keys: {sorted(unknown)}")
         self.review_workflow = self._parse_bool(self._optional_config_value("review_workflow", False))
 
     def get_config_value(self, key: str, default=None):
