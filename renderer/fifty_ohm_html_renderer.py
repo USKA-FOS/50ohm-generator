@@ -32,6 +32,7 @@ class FiftyOhmHtmlRenderer(HtmlRenderer):
     margin_id = 0
     section_url = "section.html"
     ref_id = 0
+    reference_prefix = ''  # Can use this to prefix references (figures, tables) with NEA- etc. and S (for slides)
 
     def __init__(
         self,
@@ -269,7 +270,7 @@ class FiftyOhmHtmlRenderer(HtmlRenderer):
     def _format_figure_number(self, counter):
         """Format the hierarchical figure number based on context."""
         if self.edition and self.chapter and self.section:
-            return f"{self.edition}-{self.chapter}.{self.section}.{counter}"
+            return f"{self.reference_prefix}{self.chapter}.{self.section}.{counter}"
         else:
             # Fallback for tests or when context is not provided
             return str(counter)
