@@ -9,8 +9,8 @@
     <link rel="icon" href="assets/favicon/icon.svg" type="image/svg+xml">
     <link rel="mask-icon" href="assets/favicon/mask-icon.svg" color="#00ADEF">
     <link href="assets/bootstrap-5.2.0-beta1-dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="assets/style-fiftyohm.css?ts=20261206-3">
-    <link rel="stylesheet" href="assets/style-course.css">
+    <link rel="stylesheet" href="assets/style-fiftyohm.css?ts=20261225">
+    <link rel="stylesheet" href="assets/style-course.css?ts=20261228-2">
     <link rel="stylesheet" href="assets/katex/katex.min.css">
     <link rel="stylesheet" href="assets/hb_beta.css?ts=20261205">{# FIXME: Remove after beta #}
     <script defer src="assets/katex/katex.min.js"></script>
@@ -18,6 +18,7 @@
     <script defer src="assets/latex.js"></script>
     <script defer src="assets/script.js"></script>  
     <script defer src="assets/language-switch.js"></script>
+    <script defer src="assets/morse-sounder.js?ts=20261221"></script>
     <style>
       .course .margin.tip:before {
         content: "{{ ui('margin_tip_label') }}";
@@ -94,18 +95,6 @@
                 {{ ui('nav_search') }}
               </a>
             </li>
-            <li>
-              <a href="infos.html">
-                <span class="material-icons">info</span>
-                {{ ui('nav_info') }}
-              </a>
-            </li>
-            <li>
-              <a href="pruefung.html">
-                <span class="material-icons">fact_check</span>
-                {{ ui('nav_exam') }}
-              </a>
-            </li>
 <!--            <li>
               <a href="login.html">
                 <span class="material-icons">login</span>
@@ -161,15 +150,15 @@
                   <div class="site-footer-credits d-flex flex-wrap justify-content-center gap-1 align-items-center">
                     {{ ui('footer_with') }}
                     <svg class="text-primary" xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" fill="#FE756C" viewBox="0 0 512 512"><path d="M47.6 300.4L228.3 469.1c7.5 7 17.4 10.9 27.7 10.9s20.2-3.9 27.7-10.9L464.4 300.4c30.4-28.3 47.6-68 47.6-109.5v-5.8c0-69.9-50.5-129.5-119.4-141C347 36.5 300.6 51.4 268 84L256 96 244 84c-32.6-32.6-79-47.5-124.6-39.9C50.5 55.6 0 115.2 0 185.1v5.8c0 41.5 17.2 81.2 47.6 109.5z"/></svg></span>
-                    {{ ui('footer_developed_with') }} <a class=link-secondary href="/infos.html#contributors">{{ ui('footer_team') }}</a> {{ ui('footer_developed_by') }}
+                    {{ ui('footer_developed_with') }} <a class=link-secondary href="contributors.html">{{ ui('footer_team') }}</a> {{ ui('footer_developed_by') }}
                   </div>
                   <div class="site-footer-offer">{{ ui('footer_offer') }}</div>
                   <div class="site-footer-links d-flex gap-2 justify-content-center">
                     {#<a class="link-secondary" href="https://www.darc.de/der-club/referate/ajw/">Referat AJW</a>
                     &middot;#}
-                      <a class="link-secondary" href="https://darc.de/impressum">{{ ui('footer_imprint') }}</a>
+                      <a class="link-secondary" href="imprint.html">{{ ui('footer_imprint') }}</a>
                       &middot;
-                      <a class="link-secondary" href="https://darc.de/datenschutzerklaerung">{{ ui('footer_privacy') }}</a>
+                      <a class="link-secondary" href="privacy.html">{{ ui('footer_privacy') }}</a>
                   </div>
                 </div>
                 {% if release_id %}
@@ -177,7 +166,6 @@
                 {% endif %}
               </div>
             </footer>
-              
           </div>
 
         <div class="fiftyohm-layout-right">

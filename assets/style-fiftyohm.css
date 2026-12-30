@@ -617,3 +617,66 @@ td.right {
 .feature-icon svg path {
   fill: #fff;
 }
+
+/* Comparison table on info page */
+.class-comparison {
+  width: 100%;
+  margin-bottom: 1rem;
+  table-layout: fixed;
+}
+
+.class-comparison tr {
+  border-bottom: 1px solid #000;
+}
+
+.class-comparison th,
+.class-comparison td {
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+}
+
+.class-comparison th:first-child,
+.class-comparison td:first-child {
+  padding-left: 0;
+}
+
+.class-comparison p,
+.class-comparison ul {
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+/* Just enough room for the marker, so that it lines up with normal text */
+.class-comparison ul {
+  padding-left: 0.875rem;
+}
+
+.class-comparison p:last-child,
+.class-comparison ul:last-child {
+  margin-bottom: 0;
+}
+
+.class-comparison th:nth-child(2) {
+  color: #fff;
+  background: rgb(82, 156, 194);
+}
+
+.class-comparison td:nth-child(2) {
+  background: rgb(218, 238, 250);
+}
+
+.class-comparison th:nth-child(3) {
+  color: #fff;
+  background: rgb(223, 137, 18);
+}
+
+.class-comparison td:nth-child(3) {
+  background: rgb(249, 231, 208);
+}
+
+@media (max-width: 600px) {
+  .class-comparison th:not(:first-child),
+  .class-comparison td:not(:first-child) {
+    padding-left: 1.25rem;
+  }
+}

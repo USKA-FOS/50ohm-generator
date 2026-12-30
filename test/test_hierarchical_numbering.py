@@ -7,7 +7,7 @@ from renderer.fifty_ohm_html_slide_renderer import FiftyOhmHtmlSlideRenderer
 
 @pytest.mark.html
 def test_hierarchical_picture_numbering(de_ui_labels):
-    """Test that pictures get hierarchical numbers in format edition-chapter.section.counter"""
+    """Test that pictures get hierarchical numbers in format chapter.section.counter"""
     markdown_text = """
 [picture:123:pic1:First picture]
 
@@ -26,19 +26,19 @@ Reference to second: [ref:pic2]
     renderer.collect_figures(doc)
 
     # Verify figure map
-    assert renderer.figure_map["pic1"] == "E-2.3.1"
-    assert renderer.figure_map["pic2"] == "E-2.3.2"
+    assert renderer.figure_map["pic1"] == "2.3.1"
+    assert renderer.figure_map["pic2"] == "2.3.2"
 
     # Second pass: render
     result = renderer.render(doc)
 
     # Verify hierarchical numbers in output
-    assert "Abbildung E-2.3.1:" in result
-    assert "Abbildung E-2.3.2:" in result
+    assert "Abbildung 2.3.1:" in result
+    assert "Abbildung 2.3.2:" in result
 
     # Verify references are resolved
-    assert ">E-2.3.1</a>" in result
-    assert ">E-2.3.2</a>" in result
+    assert ">2.3.1</a>" in result
+    assert ">2.3.2</a>" in result
 
 
 @pytest.mark.html
@@ -57,14 +57,14 @@ Reference: [ref:photo1]
 
     renderer.collect_figures(doc)
 
-    assert renderer.figure_map["photo1"] == "N-1.2.1"
-    assert renderer.figure_map["photo2"] == "N-1.2.2"
+    assert renderer.figure_map["photo1"] == "1.2.1"
+    assert renderer.figure_map["photo2"] == "1.2.2"
 
     result = renderer.render(doc)
 
-    assert "Abbildung N-1.2.1:" in result
-    assert "Abbildung N-1.2.2:" in result
-    assert ">N-1.2.1</a>" in result
+    assert "Abbildung 1.2.1:" in result
+    assert "Abbildung 1.2.2:" in result
+    assert ">1.2.1</a>" in result
 
 
 @pytest.mark.html
@@ -87,14 +87,14 @@ Reference: [ref:table1]
 
     renderer.collect_figures(doc)
 
-    assert renderer.figure_map["table1"] == "A-3.1.1"
-    assert renderer.figure_map["table2"] == "A-3.1.2"
+    assert renderer.figure_map["table1"] == "3.1.1"
+    assert renderer.figure_map["table2"] == "3.1.2"
 
     result = renderer.render(doc)
 
-    assert "Tabelle A-3.1.1:" in result
-    assert "Tabelle A-3.1.2:" in result
-    assert ">A-3.1.1</a>" in result
+    assert "Tabelle 3.1.1:" in result
+    assert "Tabelle 3.1.2:" in result
+    assert ">3.1.1</a>" in result
 
 
 @pytest.mark.html
@@ -120,22 +120,22 @@ References: [ref:pic1], [ref:photo1], [ref:tab1], [ref:pic2]
     renderer.collect_figures(doc)
 
     # All types share the same counter
-    assert renderer.figure_map["pic1"] == "E-5.2.1"
-    assert renderer.figure_map["photo1"] == "E-5.2.2"
-    assert renderer.figure_map["tab1"] == "E-5.2.3"
-    assert renderer.figure_map["pic2"] == "E-5.2.4"
+    assert renderer.figure_map["pic1"] == "5.2.1"
+    assert renderer.figure_map["photo1"] == "5.2.2"
+    assert renderer.figure_map["tab1"] == "5.2.3"
+    assert renderer.figure_map["pic2"] == "5.2.4"
 
     result = renderer.render(doc)
 
     # Verify all references are resolved with correct numbers
-    assert "Abbildung E-5.2.1:" in result  # pic1
-    assert "Abbildung E-5.2.2:" in result  # photo1
-    assert "Tabelle E-5.2.3:" in result  # tab1
-    assert "Abbildung E-5.2.4:" in result  # pic2
+    assert "Abbildung 5.2.1:" in result  # pic1
+    assert "Abbildung 5.2.2:" in result  # photo1
+    assert "Tabelle 5.2.3:" in result  # tab1
+    assert "Abbildung 5.2.4:" in result  # pic2
 
 
 @pytest.mark.slide
-def test_slide_renderer_adds_s_suffix(de_ui_labels):
+def test_slide_renderer_adds_s_prefix(de_ui_labels):
     """Test that slide renderer adds 'S' suffix to edition"""
     markdown_text = """
 [picture:1:pic1:Slide picture]
@@ -152,12 +152,12 @@ Reference: [ref:pic1]
     renderer.collect_figures(doc)
 
     # Verify hierarchical number includes S
-    assert renderer.figure_map["pic1"] == "ES-2.1.1"
+    assert renderer.figure_map["pic1"] == "S-2.1.1"
 
     result = renderer.render(doc)
 
-    assert "Abbildung ES-2.1.1:" in result
-    assert ">ES-2.1.1</a>" in result
+    assert "Abbildung S-2.1.1:" in result
+    assert ">S-2.1.1</a>" in result
 
 
 @pytest.mark.html
@@ -218,5 +218,5 @@ def test_table_without_name_not_numbered(de_ui_labels):
     renderer.collect_figures(doc)
 
     # Only the picture should be numbered
-    assert renderer.figure_map["pic1"] == "E-1.1.1"
+    assert renderer.figure_map["pic1"] == "1.1.1"
     assert renderer.figure_counter == 1

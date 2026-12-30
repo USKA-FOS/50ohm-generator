@@ -165,6 +165,8 @@ class Build:
         self.env.globals["beta"] = self.config.beta
         self.env.globals["feedback_url"] = self.config.feedback_url
         self.env.globals["review_workflow"] = self.config.review_workflow
+        self.env.globals["buttons"] = getattr(self.config, "buttons", {})
+        self.omitted_questions = {}
         self.questions, self.rationales_for_pruned = self.__parse_katalog(self.config.p_data_fragenkatalog)
 
         # FIXME:Revert after beta
@@ -305,8 +307,35 @@ class Build:
 
         return question, question_upstream, metadata, rationale
 
+    def _hide_question(self, number, context):
+        if not getattr(self.config, "hide_missing_questions", False):
+            return False
+        question = self.questions.get(number)
+        reason = None
+        if question is None:
+            reason = "retired" if number in self.rationales_for_pruned or number in self.questions_upstream else "missing"
+        elif question.get("question") is None:
+            reason = "retired"
+        elif not question.get("question", "").strip() and not question.get("picture_question"):
+            # Legacy catalogs keep their question image in the separate metadata file.
+            with self.config.p_data_metadata.open() as file:
+                metadata = json.load(file)
+            if not metadata.get(number, {}).get("picture_question"):
+                reason = "empty"
+        if reason is None:
+            return False
+        if not hasattr(self, "omitted_questions"):
+            self.omitted_questions = {}
+        entry = self.omitted_questions.setdefault(number, {"number": number, "reason": reason, "contexts": []})
+        if context not in entry["contexts"]:
+            entry["contexts"].append(context)
+        return True
+
     def __build_question(self, number, template_file="html/question.html"):
         """Combines the original question dataset from BNetzA with our internal metadata"""
+
+        if self._hide_question(number, template_file):
+            return ""
 
         question_template = self.env.get_template(template_file)
 
@@ -387,7 +416,7 @@ class Build:
                 alt_text_answers=alt_text_answers,
                 alt_text_question=alt_text_question,
                 has_solution=solution_file.exists(),
-                rationale=rationale,
+                rationale=rationale if self.config.show_rationale else None,
             )
 
     def __build_question_slide(self, input):
@@ -832,10 +861,16 @@ class Build:
             self.__build_course_page(snippets, "diff", "diff")
         self.__build_html_page(contents, "pruefung")
         self.__build_html_page(contents, "infos")
+        self.__build_html_page(contents, "imprint")
+        self.__build_html_page(contents, "privacy")
+        self.__build_html_page(contents, "contributors")
         self.__build_html_page(contents, "suche")
 
     def build_solutions(self):
         for solution_file in self.config.p_data_solutions.glob("*.md"):
+            if self._hide_question(solution_file.stem, "solution_page"):
+                (self.config.p_build / f"{solution_file.stem}.html").unlink(missing_ok=True)
+                continue
             with solution_file.open() as file:
                 content = file.read()
                 with (self.config.p_build / f"{solution_file.stem}.html").open("w") as file:
@@ -869,6 +904,8 @@ class Build:
         section_content: str,
     ):
         for question_number in self.question_token_pattern.findall(section_content or ""):
+            if self._hide_question(question_number, f"{edition}:{section_ident}"):
+                continue
             question_entry = self.question_index.setdefault(
                 question_number,
                 {
@@ -883,6 +920,8 @@ class Build:
                 question_entry["editions"].append(edition)
 
     def __has_solution(self, question_number: str) -> bool:
+        if self._hide_question(question_number, "solution_link"):
+            return False
         return (self.config.p_data_solutions / f"{question_number}.md").exists()
 
     def __collect_index_occurrences(
@@ -929,6 +968,15 @@ class Build:
         with (path).open("w", encoding="utf-8") as file:
             json.dump(self.question_index, file, ensure_ascii=False, indent=2, sort_keys=True)
             file.write("\n")
+        if getattr(self.config, "hide_missing_questions", False):
+            omitted = getattr(self, "omitted_questions", {})
+            report = {"schema_version": 1, "language": self.config.language,
+                      "hidden_question_count": len(omitted),
+                      "questions": [{**omitted[number], "contexts": sorted(omitted[number]["contexts"])}
+                                    for number in sorted(omitted)]}
+            (self.config.p_build / "omitted-questions.json").write_text(
+                json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
 
     def build_index(self):
         tqdm.write("Creating index")

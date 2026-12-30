@@ -4,6 +4,11 @@ from .slide_break import SlideBreak
 
 
 class FiftyOhmHtmlSlideRenderer(FiftyOhmHtmlRenderer):
+    # Morse code stays visual-only on slides (see issue 50ohm-contents-ch#10).
+    morse_playable = False
+    # Slides are numbered independently of the course pages and need their own numbering
+    reference_prefix = "S-"
+
     def __init__(self, **kwargs):
         super().__init__(
             SlideBreak,
@@ -16,6 +21,9 @@ class FiftyOhmHtmlSlideRenderer(FiftyOhmHtmlRenderer):
 
     def render_slide_break(self, token):
         inner = self.render_inner(token)
+
+        if not inner.strip() and any(type(child).__name__ == "Question" for child in token.children):
+            return ""  # A filtered question must not leave an empty slide.
 
         if token.attribute is None:
             return f"<section>\n{inner}\n</section>\n"
