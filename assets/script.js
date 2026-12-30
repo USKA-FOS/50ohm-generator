@@ -56,7 +56,8 @@ function answer(el, correct) {
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     btn.classList.toggle("btn-primary", on);
     btn.classList.toggle("btn-secondary", !on);
-    btn.title = on ? "Alles anzeigen" : "Nur Fragen anzeigen";
+    btn.title = on ? (btn.getAttribute("data-label-show-all") || "Alles anzeigen")
+                   : (btn.getAttribute("data-label-show-questions") || "Nur Fragen anzeigen");
   }
 
   function setQuizMode(on) {
@@ -68,7 +69,7 @@ function answer(el, correct) {
     var btn = document.getElementById("quiz-mode-toggle");
     if (btn) updateButton(btn, on);
     if (on && !hasQ) {
-      showNotice("Keine Fragen auf dieser Seite gefunden.");
+      showNotice((btn && btn.getAttribute("data-label-no-questions")) || "Keine Fragen auf dieser Seite gefunden.");
     } else {
       hideNotice();
     }
