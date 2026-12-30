@@ -142,3 +142,42 @@ setImmediate(() => {
         capture_output=True,
         check=True,
     )
+
+
+@pytest.mark.parametrize("language", ["de", "fr", "it"])
+@pytest.mark.parametrize(
+    "buttons",
+    [
+        {},
+        {"edit": False},
+        {"review_feedback": False},
+        {"diff": False},
+        {"edit": False, "review_feedback": False, "diff": False},
+    ],
+)
+def test_solution_buttons_follow_independent_visibility_settings(language, buttons):
+    env = Environment(loader=FileSystemLoader(ROOT / "templates"))
+    html = env.get_template("html/solution.html").render(
+        lang=language,
+        ui=lambda key: key,
+        review_workflow=True,
+        repo="https://example.invalid/content",
+        buttons=buttons,
+        number="AA101",
+        question="Question summary",
+        solution="Solution explanation",
+    )
+    links = ReviewLinks()
+    links.feed(html)
+    expected = {
+        css_class
+        for setting, css_class in [
+            ("edit", "btn-warning"),
+            ("review_feedback", "btn-info"),
+            ("diff", "btn-diff"),
+        ]
+        if buttons.get(setting, True)
+    }
+    assert set(links.links) == expected
+    assert "Question summary" in html
+    assert "Solution explanation" in html

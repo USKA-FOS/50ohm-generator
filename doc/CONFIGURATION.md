@@ -73,7 +73,7 @@ values are errors. `OHM_BUTTONS` accepts a JSON object.
 | `slides` | Visible | Chapter and section toolbar. |
 | `download_tools` | Visible | Existing `/hm` link. |
 | `edit` | Existing repository/review conditions | GitHub editing button. |
-| `review_feedback` | Visible when a repository URL exists | Existing section GitHub Issue button. |
+| `review_feedback` | Visible when a repository URL exists | Section and solution GitHub Issue buttons. |
 | `diff` | Existing review condition | Markdown comparison button. |
 | `quiz_mode` | Hidden | Browser toggle between question-only and complete page views. |
 
@@ -135,7 +135,9 @@ Solution pages also provide edit, feedback and comparison buttons when
 explanation, not the question or its answers. Feedback uses the same language
 Issue form, with title `[Review-Feedback] <language>/solutions/<question>.md`.
 Edit and feedback buttons are omitted if `repo_base_url` is not configured.
-All three solution buttons are omitted when review mode is disabled.
+All three solution buttons are omitted when review mode is disabled. The
+`buttons.edit`, `buttons.review_feedback` and `buttons.diff` settings control
+these buttons individually, with existing defaults retained when omitted.
 
 The content repository must publish one corresponding form for each language
 used by these links. Make the forms available on its default branch before
