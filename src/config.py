@@ -29,8 +29,12 @@ class Config:
         self.p_data_solutions = self.p_data_contents / "solutions"
 
         self.p_data_fragenkatalog = self.p_data_questions / "fragenkatalog3b.json"
-        self.p_data_metadata = self.p_data_questions / "metadata3b.json"
-        self.p_data_question_metadata = self.p_data_contents / "metadata" / "question_layout.json"
+        self.p_data_metadata = self._presentation_file(
+            self.p_data_questions, "question_metadata_file", "metadata-ch.json", "metadata3b.json"
+        )
+        self.p_data_question_metadata = self._presentation_file(
+            self.p_data_contents / "metadata", "question_layout_file", "question_layout-ch.json", "question_layout.json"
+        )
 
         self.p_build = Path(self.get_config_value("output", "./build") if build_path is None else build_path)
         self.p_build_photos = self.p_build / "photos"
@@ -41,6 +45,14 @@ class Config:
         self.p_latex = Path("./latex")
         self.p_assets = Path("./assets")
         self.p_templates = Path("./templates")
+
+    def _presentation_file(self, directory: Path, key: str, filename: str, legacy: str) -> Path:
+        explicit = self.get_config_value(key, "")
+        if explicit:
+            return directory / explicit
+        preferred = directory / filename
+        old = directory / legacy
+        return old if not preferred.exists() and old.exists() else preferred
 
     def get_config_value(self, key: str, default=None):
         if key in self.config:
