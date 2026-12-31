@@ -32,6 +32,28 @@ Boolean settings accept JSON booleans or `true/false`, `yes/no`, `on/off`,
 `1/0` environment values. `input`, `output` constructor overrides are available
 as `Config(content_path=..., build_path=...)` for embedding and tests.
 
+## Missing question presentation data
+
+Adding a page reference to a question does not require its presentation record
+to exist first. Missing or malformed individual metadata records and image fields
+produce warnings and a visible `⚠` marker with the question number and field names.
+Undefined image fields fall back to the corresponding catalog image reference,
+then to no image. An explicitly defined empty image reference is retained;
+existing metadata references are not replaced by different catalog references.
+An empty or absent `layout` uses the normal one-column web layout.
+
+A missing SVG produces a warning and a visible placeholder containing its image
+identifier. Other questions and pages continue to render. Missing answer fields
+are left empty with a question warning. Unknown question references retain the
+existing missing-question placeholder, or are omitted when
+`hide_missing_questions` is enabled. These fallbacks affect generated output only;
+they do not repair source content or approve it for publication.
+
+The selected metadata file must still exist and contain a valid JSON object.
+Missing or invalid whole input files, configuration and required templates remain
+build errors. The fallbacks above cover question references and presentation
+data; they do not catch arbitrary parser or programming exceptions.
+
 ## Publication and review configurations
 
 The complete `config/publication.json.example` enables browser answer shuffling

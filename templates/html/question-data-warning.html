@@ -1,0 +1,3 @@
+{% if data_warnings %}
+<div class="question-data-warning" role="status">⚠ {{ number }}: {{ data_warnings | join(', ') }}</div>
+{% endif %}

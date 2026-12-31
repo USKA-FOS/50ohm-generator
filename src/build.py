@@ -4,6 +4,7 @@ import random
 import re
 import shutil
 import zipfile
+from html import escape
 from pathlib import Path
 
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader
@@ -290,22 +291,55 @@ class Build:
                 + (" (Question not in question pool)")
                 + "\033[0m"
             )
-            question = {"question": f"Frage {input} nicht gefunden"}
-            question_upstream = {"question": f"Frage {input} nicht gefunden"}
+            question = {"question": f"Frage {number} nicht gefunden"}
+            question_upstream = {"question": f"Frage {number} nicht gefunden"}
             metadata = {"layout": "not-found", "picture_a": ""}
 
-        if metadata is None and not is_pruned:
-            tqdm.write(
-                f"\033[31mQuestion #{number} is missing"
-                + (" (Question not in metadata)" if metadata is None else "")
-                + "\033[0m"
-            )
-            # metadata = {"layout": "not-found", "picture_a": ""}
-            metadata = {"layout": "", "picture_a": ""}
-        elif metadata is None:
-            metadata = {"layout": "", "picture_a": ""}
+        metadata = self._question_metadata(number, metadata, question, warn=not is_pruned)
 
         return question, question_upstream, metadata, rationale
+
+    def _question_warning(self, number, field):
+        if not hasattr(self, '_question_data_warnings'):
+            self._question_data_warnings = {}
+        fields = self._question_data_warnings.setdefault(number, [])
+        if field not in fields:
+            fields.append(field)
+            tqdm.write(f'Question #{number}: missing or invalid {field}; using a rendering fallback')
+
+    def _question_metadata(self, number, metadata, question, *, warn=True):
+        if not isinstance(metadata, dict):
+            if warn:
+                self._question_warning(number, 'metadata')
+            metadata = {}
+        result = {}
+        for field in ('layout', 'picture_question', 'picture_a', 'picture_b', 'picture_c', 'picture_d'):
+            value = metadata.get(field)
+            if type(value) not in (str, int) or (field != 'layout' and value != '' and not re.fullmatch(r'[\w-]+', str(value))):
+                if warn and (field in metadata or (field != 'layout' and question.get(field) is not None)):
+                    self._question_warning(number, field)
+                value = question.get(field, '') if field != 'layout' else ''
+                if type(value) not in (str, int) or (value != '' and not re.fullmatch(r'[\w-]+', str(value))):
+                    value = ''
+            result[field] = value
+        return result
+
+    def _load_question_metadata(self):
+        with self.config.p_data_metadata.open() as file:
+            metadata = json.load(file)
+        if not isinstance(metadata, dict):
+            raise ValueError(f'Question metadata must be a JSON object: {self.config.p_data_metadata}')
+        return metadata
+
+    def _question_answers(self, number, question, question_upstream, metadata):
+        if number in self.questions:
+            for letter in "abcd":
+                if f"answer_{letter}" not in question and metadata[f"picture_{letter}"] == "":
+                    self._question_warning(number, f"answer_{letter}")
+        if "answer_a" not in question:
+            return [], []
+        return ([question.get(f"answer_{letter}", "") for letter in "abcd"],
+                [question_upstream.get(f"answer_{letter}", "") for letter in "abcd"])
 
     def _hide_question(self, number, context):
         if not getattr(self.config, "hide_missing_questions", False):
@@ -318,9 +352,9 @@ class Build:
             reason = "retired"
         elif not question.get("question", "").strip() and not question.get("picture_question"):
             # Legacy catalogs keep their question image in the separate metadata file.
-            with self.config.p_data_metadata.open() as file:
-                metadata = json.load(file)
-            if not metadata.get(number, {}).get("picture_question"):
+            metadata = self._load_question_metadata()
+            record = self._question_metadata(number, metadata.get(number), question)
+            if record["picture_question"] == "":
                 reason = "empty"
         if reason is None:
             return False
@@ -341,21 +375,18 @@ class Build:
 
         with (self.config.p_data_metadata).open() as file:
             metadata_json = json.load(file)
+            if not isinstance(metadata_json, dict):
+                raise ValueError(f'Question metadata must be a JSON object: {self.config.p_data_metadata}')
 
             question, question_upstream, metadata, rationale = self.__question_data(number, metadata_json)
 
-            if "answer_a" in question:
-                answers = [question["answer_a"], question["answer_b"], question["answer_c"], question["answer_d"]]
-                answers_upstream = [question_upstream["answer_a"], question_upstream["answer_b"], question_upstream["answer_c"], question_upstream["answer_d"]]
-            else:
-                answers = []
-                answers_upstream = []
+            answers, answers_upstream = self._question_answers(number, question, question_upstream, metadata)
 
-            if metadata["picture_a"] != "":
-                alt_text_a = self.__picture_handler(metadata["picture_a"])
-                alt_text_b = self.__picture_handler(metadata["picture_b"])
-                alt_text_c = self.__picture_handler(metadata["picture_c"])
-                alt_text_d = self.__picture_handler(metadata["picture_d"])
+            if any(metadata[f"picture_{letter}"] != "" for letter in "abcd"):
+                alt_text_a = self.__picture_handler(metadata["picture_a"]) if metadata["picture_a"] != "" else ""
+                alt_text_b = self.__picture_handler(metadata["picture_b"]) if metadata["picture_b"] != "" else ""
+                alt_text_c = self.__picture_handler(metadata["picture_c"]) if metadata["picture_c"] != "" else ""
+                alt_text_d = self.__picture_handler(metadata["picture_d"]) if metadata["picture_d"] != "" else ""
 
                 answer_pictures = [
                     metadata["picture_a"],
@@ -417,6 +448,7 @@ class Build:
                 alt_text_question=alt_text_question,
                 has_solution=solution_file.exists(),
                 rationale=rationale if self.config.show_rationale else None,
+                data_warnings=getattr(self, '_question_data_warnings', {}).get(number, []),
             )
 
     def __build_question_slide(self, input):
@@ -436,6 +468,14 @@ class Build:
                 return self.__ui("missing_description")
         except FileNotFoundError:
             tqdm.write(f"\033[31mPicture #{id} not found\033[0m")
+            # Keep the page usable and make the missing referenced drawing visible.
+            (self.config.p_build_pictures / file).write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="72" viewBox="0 0 240 72">'
+                '<rect x="1" y="1" width="238" height="70" fill="#fff3cd" stroke="#856404"/>'
+                f'<text x="12" y="44" font-family="sans-serif" font-size="20">? {escape(str(id))}</text></svg>',
+                encoding='utf-8',
+            )
+            return f'? {id}'
 
     def __picture_handler(self, id):
         self.config.p_build_pictures.mkdir(parents=True, exist_ok=True)

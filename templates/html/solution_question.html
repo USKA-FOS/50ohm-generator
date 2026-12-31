@@ -1,4 +1,4 @@
-<div class="question layout-{{ layout }} for-solution" id="{{ number }}">
+<div class="question layout-{{ layout }} for-solution" id="{{ number }}">{% include "html/question-data-warning.html" %}
     <div class="question-text m-0">{{ ui('solution_question_label') }} {{ question }}</div>
     {% if picture_question %}
       <div class="question-picture"><img src="pictures/{{ picture_question }}.svg" alt="{{ alt_text_question }}"></div>

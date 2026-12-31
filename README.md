@@ -50,7 +50,7 @@ The input must provide the files referenced by its tables of contents:
 │   ├── snippets/
 │   ├── questions/
 │   │   ├── <configured catalog>.json
-│   │   └── metadata3b.json
+│   │   └── metadata-ch.json
 │   ├── drawings/
 │   └── photos/
 └── generator_extra_content/
