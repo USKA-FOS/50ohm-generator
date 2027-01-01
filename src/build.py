@@ -254,12 +254,11 @@ class Build:
                 else:
                     section["disabled"] = True
 
-    def __question_data(self, number, metadata_json):
-        """Resolve current/comparison data and metadata without changing rendering."""
+    def __question_data(self, number):
+        """Resolve question data; presentation comes from the selected catalog."""
         is_pruned = number in self.rationales_for_pruned
         question = None
         question_upstream = None
-        metadata = None
         rationale = None
 
         if number in self.questions:
@@ -282,9 +281,6 @@ class Build:
             question_upstream = {"question": None}
             rationale = self.__rationale_text(self.rationales_for_pruned.get(number))
 
-        if number in metadata_json:
-            metadata = metadata_json[number]
-
         if question is None and question_upstream is None:
             tqdm.write(
                 f"\033[31mQuestion #{number} is missing"
@@ -293,9 +289,9 @@ class Build:
             )
             question = {"question": f"Frage {number} nicht gefunden"}
             question_upstream = {"question": f"Frage {number} nicht gefunden"}
-            metadata = {"layout": "not-found", "picture_a": ""}
+            question["layout"] = "not-found"
 
-        metadata = self._question_metadata(number, metadata, question, warn=not is_pruned)
+        metadata = self._question_presentation(number, question, warn=not is_pruned)
 
         return question, question_upstream, metadata, rationale
 
@@ -307,29 +303,18 @@ class Build:
             fields.append(field)
             tqdm.write(f'Question #{number}: missing or invalid {field}; using a rendering fallback')
 
-    def _question_metadata(self, number, metadata, question, *, warn=True):
-        if not isinstance(metadata, dict):
-            if warn:
-                self._question_warning(number, 'metadata')
-            metadata = {}
+    def _question_presentation(self, number, question, *, warn=True):
         result = {}
         for field in ('layout', 'picture_question', 'picture_a', 'picture_b', 'picture_c', 'picture_d'):
-            value = metadata.get(field)
-            if type(value) not in (str, int) or (field != 'layout' and value != '' and not re.fullmatch(r'[\w-]+', str(value))):
-                if warn and (field in metadata or (field != 'layout' and question.get(field) is not None)):
+            value = question.get(field, '')
+            if type(value) not in (str, int) or (value != '' and not re.fullmatch(r'[\w-]+', str(value))):
+                if warn:
                     self._question_warning(number, field)
-                value = question.get(field, '') if field != 'layout' else ''
-                if type(value) not in (str, int) or (value != '' and not re.fullmatch(r'[\w-]+', str(value))):
-                    value = ''
+                value = ''
+            elif field == 'layout' and field not in question and warn:
+                self._question_warning(number, field)
             result[field] = value
         return result
-
-    def _load_question_metadata(self):
-        with self.config.p_data_metadata.open() as file:
-            metadata = json.load(file)
-        if not isinstance(metadata, dict):
-            raise ValueError(f'Question metadata must be a JSON object: {self.config.p_data_metadata}')
-        return metadata
 
     def _question_answers(self, number, question, question_upstream, metadata):
         if number in self.questions:
@@ -350,10 +335,8 @@ class Build:
             reason = "retired" if number in self.rationales_for_pruned or number in self.questions_upstream else "missing"
         elif question.get("question") is None:
             reason = "retired"
-        elif not question.get("question", "").strip() and not question.get("picture_question"):
-            # Legacy catalogs keep their question image in the separate metadata file.
-            metadata = self._load_question_metadata()
-            record = self._question_metadata(number, metadata.get(number), question)
+        elif not question.get("question", "").strip():
+            record = self._question_presentation(number, question)
             if record["picture_question"] == "":
                 reason = "empty"
         if reason is None:
@@ -366,90 +349,85 @@ class Build:
         return True
 
     def __build_question(self, number, template_file="html/question.html"):
-        """Combines the original question dataset from BNetzA with our internal metadata"""
+        """Render a question and its presentation from the configured catalog."""
 
         if self._hide_question(number, template_file):
             return ""
 
         question_template = self.env.get_template(template_file)
 
-        with (self.config.p_data_metadata).open() as file:
-            metadata_json = json.load(file)
-            if not isinstance(metadata_json, dict):
-                raise ValueError(f'Question metadata must be a JSON object: {self.config.p_data_metadata}')
+        question, question_upstream, metadata, rationale = self.__question_data(number)
 
-            question, question_upstream, metadata, rationale = self.__question_data(number, metadata_json)
+        answers, answers_upstream = self._question_answers(number, question, question_upstream, metadata)
 
-            answers, answers_upstream = self._question_answers(number, question, question_upstream, metadata)
+        if any(metadata[f"picture_{letter}"] != "" for letter in "abcd"):
+            alt_text_a = self.__picture_handler(metadata["picture_a"]) if metadata["picture_a"] != "" else ""
+            alt_text_b = self.__picture_handler(metadata["picture_b"]) if metadata["picture_b"] != "" else ""
+            alt_text_c = self.__picture_handler(metadata["picture_c"]) if metadata["picture_c"] != "" else ""
+            alt_text_d = self.__picture_handler(metadata["picture_d"]) if metadata["picture_d"] != "" else ""
 
-            if any(metadata[f"picture_{letter}"] != "" for letter in "abcd"):
-                alt_text_a = self.__picture_handler(metadata["picture_a"]) if metadata["picture_a"] != "" else ""
-                alt_text_b = self.__picture_handler(metadata["picture_b"]) if metadata["picture_b"] != "" else ""
-                alt_text_c = self.__picture_handler(metadata["picture_c"]) if metadata["picture_c"] != "" else ""
-                alt_text_d = self.__picture_handler(metadata["picture_d"]) if metadata["picture_d"] != "" else ""
+            answer_pictures = [
+                metadata["picture_a"],
+                metadata["picture_b"],
+                metadata["picture_c"],
+                metadata["picture_d"],
+            ]
 
-                answer_pictures = [
-                    metadata["picture_a"],
-                    metadata["picture_b"],
-                    metadata["picture_c"],
-                    metadata["picture_d"],
-                ]
+            alt_text_answers = [
+                alt_text_a,
+                alt_text_b,
+                alt_text_c,
+                alt_text_d,
+            ]
 
-                alt_text_answers = [
-                    alt_text_a,
-                    alt_text_b,
-                    alt_text_c,
-                    alt_text_d,
-                ]
+        else:
+            answer_pictures = []
+            alt_text_answers = []
 
-            else:
-                answer_pictures = []
-                alt_text_answers = []
+        if "picture_question" in question and metadata["picture_question"] != "":
+            picture_question = metadata["picture_question"]
+            alt_text_question = self.__picture_handler(picture_question)
+        else:
+            picture_question = ""
+            alt_text_question = ""
 
-            if "picture_question" in question and metadata["picture_question"] != "":
-                picture_question = metadata["picture_question"]
-                alt_text_question = self.__picture_handler(picture_question)
-            else:
-                picture_question = ""
-                alt_text_question = ""
+        solution_file = self.config.p_data_solutions / f"{number}.md"
 
-            solution_file = self.config.p_data_solutions / f"{number}.md"
+        if question["question"] is not None:
+            question_parsed = convert_latex(question["question"])
+        else:
+            question_parsed = None
 
-            if question["question"] is not None:
-                question_parsed = convert_latex(question["question"])
-            else:
-                question_parsed = None
+        if question_upstream["question"] is not None:
+            question_upstream_parsed = convert_latex(question_upstream["question"])
+        else:
+            question_upstream_parsed = None
 
-            if question_upstream["question"] is not None:
-                question_upstream_parsed = convert_latex(question_upstream["question"])
-            else:
-                question_upstream_parsed = None
+        if answers and answers[0] is not None:
+            answers_parsed = [convert_latex(a) for a in answers]
+        else:
+            answers_parsed = answers
 
-            if answers and answers[0] is not None:
-                answers_parsed = [convert_latex(a) for a in answers]
-            else:
-                answers_parsed = answers
+        if answers_upstream and answers_upstream[0] is not None:
+            answers_upstream_parsed = [convert_latex(a) for a in answers_upstream]
+        else:
+            answers_upstream_parsed = answers_upstream
 
-            if answers_upstream and answers_upstream[0] is not None:
-                answers_upstream_parsed = [convert_latex(a) for a in answers_upstream]
-            else:
-                answers_upstream_parsed = answers_upstream
-
-            return question_template.render(
-                question=question_parsed,
-                question_upstream=question_upstream_parsed,
-                number=number,
-                layout=metadata["layout"],
-                picture_question=picture_question,
-                answers=answers_parsed,
-                answers_upstream=answers_upstream_parsed,
-                answer_pictures=answer_pictures,
-                alt_text_answers=alt_text_answers,
-                alt_text_question=alt_text_question,
-                has_solution=solution_file.exists(),
-                rationale=rationale if self.config.show_rationale else None,
-                data_warnings=getattr(self, '_question_data_warnings', {}).get(number, []),
-            )
+        return question_template.render(
+            question=question_parsed,
+            question_upstream=question_upstream_parsed,
+            number=number,
+            layout=metadata["layout"],
+            picture_question=picture_question,
+            answers=answers_parsed,
+            answers_upstream=answers_upstream_parsed,
+            answer_pictures=answer_pictures,
+            alt_text_answers=alt_text_answers,
+            alt_text_question=alt_text_question,
+            has_solution=solution_file.exists(),
+            rationale=rationale if self.config.show_rationale else None,
+            data_warnings=getattr(self, '_question_data_warnings', {}).get(number, []),
+        )
 
     def __build_question_slide(self, input):
         return self.__build_question(input, template_file="slide/question.html")

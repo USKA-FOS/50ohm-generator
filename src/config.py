@@ -58,8 +58,6 @@ class Config:
         else:
             self.p_data_fragenkatalog_upstream = None
 
-        self.p_data_metadata = self._question_metadata_path()
-
         self.p_build = Path(self.get_config_value("output", "./build") if build_path is None else build_path)
         self.p_build_photos = self.p_build / "photos"
         self.p_build_pictures = self.p_build / "pictures"
@@ -87,14 +85,6 @@ class Config:
         if unknown or any(not isinstance(value, bool) for value in self.buttons.values()):
             raise ValueError(f"buttons requires known keys and JSON boolean values; unknown keys: {sorted(unknown)}")
         self.review_workflow = self._parse_bool(self._optional_config_value("review_workflow", False))
-
-    def _question_metadata_path(self) -> Path:
-        filename = self._optional_config_value("question_metadata_file")
-        if filename is not None:
-            return self.p_data_questions / filename
-        preferred = self.p_data_questions / "metadata-ch.json"
-        legacy = self.p_data_questions / "metadata3b.json"
-        return legacy if not preferred.exists() and legacy.exists() else preferred
 
     def get_config_value(self, key: str, default=None):
         if key in self.config:
