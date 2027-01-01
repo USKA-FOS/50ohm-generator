@@ -1,7 +1,6 @@
 {
   "input": "../prepared-content/de",
   "output": "./build-public/de",
-  "question_metadata_file": "metadata-ch.json",
   "questions": "fragenkatalog_4.json",
   "questions_upstream": null,
   "language": "de",
