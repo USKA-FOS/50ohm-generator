@@ -4,7 +4,7 @@
 <div class="question r-fit-text layout-8">
 {% else -%}
 <div class="question r-fit-text layout-{{ layout }}">
-{% endif -%}
+{% endif -%}{% include "html/question-data-warning.html" -%}
 <div class="question-text">{{ number }}: {{ question }}</div>
   {% if picture_question -%}
   <div class="question-picture"><img class="r-stretch" src="pictures/{{ picture_question }}.svg"></div>

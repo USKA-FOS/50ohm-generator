@@ -49,8 +49,7 @@ The input must provide the files referenced by its tables of contents:
 │   ├── slides/
 │   ├── snippets/
 │   ├── questions/
-│   │   ├── <configured catalog>.json
-│   │   └── metadata3b.json
+│   │   └── <configured catalog>.json
 │   ├── drawings/
 │   └── photos/
 └── generator_extra_content/

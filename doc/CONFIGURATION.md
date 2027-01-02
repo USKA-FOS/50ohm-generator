@@ -31,6 +31,28 @@ Boolean settings accept JSON booleans or `true/false`, `yes/no`, `on/off`,
 `1/0` environment values. `input`, `output` constructor overrides are available
 as `Config(content_path=..., build_path=...)` for embedding and tests.
 
+## Missing question presentation data
+
+Adding a page reference to a question does not require its presentation record
+to exist first. Missing or malformed individual metadata records and image fields
+produce warnings and a visible `⚠` marker with the question number and field names.
+Undefined image fields fall back to the corresponding catalog image reference,
+then to no image. An explicitly defined empty image reference is retained;
+existing metadata references are not replaced by different catalog references.
+An empty or absent `layout` uses the normal one-column web layout.
+
+A missing SVG produces a warning and a visible placeholder containing its image
+identifier. Other questions and pages continue to render. Missing answer fields
+are left empty with a question warning. Unknown question references retain the
+existing missing-question placeholder, or are omitted when
+`hide_missing_questions` is enabled. These fallbacks affect generated output only;
+they do not repair source content or approve it for publication.
+
+The selected metadata file must still exist and contain a valid JSON object.
+Missing or invalid whole input files, configuration and required templates remain
+build errors. The fallbacks above cover question references and presentation
+data; they do not catch arbitrary parser or programming exceptions.
+
 ## Publication and review configurations
 
 The complete `config/publication.json.example` enables browser answer shuffling
@@ -190,3 +212,41 @@ holds the compact two-line status without absolute positioning. When
 live status is hidden. Without it,
 `generator_status` controls live-status visibility. Release headers without
 live status retain their existing language-control alignment.
+
+
+## Canonical question presentation inputs
+
+The file selected by `questions` (or `OHM_QUESTIONS`) owns question text, answers,
+image references and the web `layout`. Select the catalog for the site's
+language, for example `question_pool_ch-de.json` or `question_pool_ch-fr.json`.
+No separate metadata file is read. In particular, `metadata3b.json` and
+`metadata-ch.json` do not supply missing fields and cannot override catalog images.
+
+Each question record may contain:
+
+```json
+{
+  "number": "AC516",
+  "question": "Question text",
+  "answer_a": "Correct answer",
+  "answer_b": "Other answer",
+  "answer_c": "Other answer",
+  "answer_d": "Other answer",
+  "picture_question": 362,
+  "layout": "1"
+}
+```
+
+`picture_a` through `picture_d` use the same identifiers for answer images. Omit
+an image field or use an empty string when no image is intended. `layout` uses
+the existing CSS layout codes; an explicit empty string selects the standard
+arrangement. Update the catalog before deploying this generator.
+
+An absent or invalid layout produces a question-level warning and the standard
+arrangement. Invalid image references are omitted with a warning; a valid
+reference to an absent SVG creates a visible placeholder. Missing questions
+remain visible diagnostics unless `hide_missing_questions` is enabled. These
+protections do not hide global configuration, catalog JSON or template errors.
+
+The generator does not read `question_layout-ch.json` or apply its LaTeX slide
+scaling factors to HTML. A separate slide consumer may use that file.

@@ -4,6 +4,7 @@ import random
 import re
 import shutil
 import zipfile
+from html import escape
 from pathlib import Path
 
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader
@@ -253,12 +254,11 @@ class Build:
                 else:
                     section["disabled"] = True
 
-    def __question_data(self, number, metadata_json):
-        """Resolve current/comparison data and metadata without changing rendering."""
+    def __question_data(self, number):
+        """Resolve question data; presentation comes from the selected catalog."""
         is_pruned = number in self.rationales_for_pruned
         question = None
         question_upstream = None
-        metadata = None
         rationale = None
 
         if number in self.questions:
@@ -281,31 +281,50 @@ class Build:
             question_upstream = {"question": None}
             rationale = self.__rationale_text(self.rationales_for_pruned.get(number))
 
-        if number in metadata_json:
-            metadata = metadata_json[number]
-
         if question is None and question_upstream is None:
             tqdm.write(
                 f"\033[31mQuestion #{number} is missing"
                 + (" (Question not in question pool)")
                 + "\033[0m"
             )
-            question = {"question": f"Frage {input} nicht gefunden"}
-            question_upstream = {"question": f"Frage {input} nicht gefunden"}
-            metadata = {"layout": "not-found", "picture_a": ""}
+            question = {"question": f"Frage {number} nicht gefunden"}
+            question_upstream = {"question": f"Frage {number} nicht gefunden"}
+            question["layout"] = "not-found"
 
-        if metadata is None and not is_pruned:
-            tqdm.write(
-                f"\033[31mQuestion #{number} is missing"
-                + (" (Question not in metadata)" if metadata is None else "")
-                + "\033[0m"
-            )
-            # metadata = {"layout": "not-found", "picture_a": ""}
-            metadata = {"layout": "", "picture_a": ""}
-        elif metadata is None:
-            metadata = {"layout": "", "picture_a": ""}
+        metadata = self._question_presentation(number, question, warn=not is_pruned)
 
         return question, question_upstream, metadata, rationale
+
+    def _question_warning(self, number, field):
+        if not hasattr(self, '_question_data_warnings'):
+            self._question_data_warnings = {}
+        fields = self._question_data_warnings.setdefault(number, [])
+        if field not in fields:
+            fields.append(field)
+            tqdm.write(f'Question #{number}: missing or invalid {field}; using a rendering fallback')
+
+    def _question_presentation(self, number, question, *, warn=True):
+        result = {}
+        for field in ('layout', 'picture_question', 'picture_a', 'picture_b', 'picture_c', 'picture_d'):
+            value = question.get(field, '')
+            if type(value) not in (str, int) or (value != '' and not re.fullmatch(r'[\w-]+', str(value))):
+                if warn:
+                    self._question_warning(number, field)
+                value = ''
+            elif field == 'layout' and field not in question and warn:
+                self._question_warning(number, field)
+            result[field] = value
+        return result
+
+    def _question_answers(self, number, question, question_upstream, metadata):
+        if number in self.questions:
+            for letter in "abcd":
+                if f"answer_{letter}" not in question and metadata[f"picture_{letter}"] == "":
+                    self._question_warning(number, f"answer_{letter}")
+        if "answer_a" not in question:
+            return [], []
+        return ([question.get(f"answer_{letter}", "") for letter in "abcd"],
+                [question_upstream.get(f"answer_{letter}", "") for letter in "abcd"])
 
     def _hide_question(self, number, context):
         if not getattr(self.config, "hide_missing_questions", False):
@@ -316,11 +335,9 @@ class Build:
             reason = "retired" if number in self.rationales_for_pruned or number in self.questions_upstream else "missing"
         elif question.get("question") is None:
             reason = "retired"
-        elif not question.get("question", "").strip() and not question.get("picture_question"):
-            # Legacy catalogs keep their question image in the separate metadata file.
-            with self.config.p_data_metadata.open() as file:
-                metadata = json.load(file)
-            if not metadata.get(number, {}).get("picture_question"):
+        elif not question.get("question", "").strip():
+            record = self._question_presentation(number, question)
+            if record["picture_question"] == "":
                 reason = "empty"
         if reason is None:
             return False
@@ -332,92 +349,85 @@ class Build:
         return True
 
     def __build_question(self, number, template_file="html/question.html"):
-        """Combines the original question dataset from BNetzA with our internal metadata"""
+        """Render a question and its presentation from the configured catalog."""
 
         if self._hide_question(number, template_file):
             return ""
 
         question_template = self.env.get_template(template_file)
 
-        with (self.config.p_data_metadata).open() as file:
-            metadata_json = json.load(file)
+        question, question_upstream, metadata, rationale = self.__question_data(number)
 
-            question, question_upstream, metadata, rationale = self.__question_data(number, metadata_json)
+        answers, answers_upstream = self._question_answers(number, question, question_upstream, metadata)
 
-            if "answer_a" in question:
-                answers = [question["answer_a"], question["answer_b"], question["answer_c"], question["answer_d"]]
-                answers_upstream = [question_upstream["answer_a"], question_upstream["answer_b"], question_upstream["answer_c"], question_upstream["answer_d"]]
-            else:
-                answers = []
-                answers_upstream = []
+        if any(metadata[f"picture_{letter}"] != "" for letter in "abcd"):
+            alt_text_a = self.__picture_handler(metadata["picture_a"]) if metadata["picture_a"] != "" else ""
+            alt_text_b = self.__picture_handler(metadata["picture_b"]) if metadata["picture_b"] != "" else ""
+            alt_text_c = self.__picture_handler(metadata["picture_c"]) if metadata["picture_c"] != "" else ""
+            alt_text_d = self.__picture_handler(metadata["picture_d"]) if metadata["picture_d"] != "" else ""
 
-            if metadata["picture_a"] != "":
-                alt_text_a = self.__picture_handler(metadata["picture_a"])
-                alt_text_b = self.__picture_handler(metadata["picture_b"])
-                alt_text_c = self.__picture_handler(metadata["picture_c"])
-                alt_text_d = self.__picture_handler(metadata["picture_d"])
+            answer_pictures = [
+                metadata["picture_a"],
+                metadata["picture_b"],
+                metadata["picture_c"],
+                metadata["picture_d"],
+            ]
 
-                answer_pictures = [
-                    metadata["picture_a"],
-                    metadata["picture_b"],
-                    metadata["picture_c"],
-                    metadata["picture_d"],
-                ]
+            alt_text_answers = [
+                alt_text_a,
+                alt_text_b,
+                alt_text_c,
+                alt_text_d,
+            ]
 
-                alt_text_answers = [
-                    alt_text_a,
-                    alt_text_b,
-                    alt_text_c,
-                    alt_text_d,
-                ]
+        else:
+            answer_pictures = []
+            alt_text_answers = []
 
-            else:
-                answer_pictures = []
-                alt_text_answers = []
+        if "picture_question" in question and metadata["picture_question"] != "":
+            picture_question = metadata["picture_question"]
+            alt_text_question = self.__picture_handler(picture_question)
+        else:
+            picture_question = ""
+            alt_text_question = ""
 
-            if "picture_question" in question and metadata["picture_question"] != "":
-                picture_question = metadata["picture_question"]
-                alt_text_question = self.__picture_handler(picture_question)
-            else:
-                picture_question = ""
-                alt_text_question = ""
+        solution_file = self.config.p_data_solutions / f"{number}.md"
 
-            solution_file = self.config.p_data_solutions / f"{number}.md"
+        if question["question"] is not None:
+            question_parsed = convert_latex(question["question"])
+        else:
+            question_parsed = None
 
-            if question["question"] is not None:
-                question_parsed = convert_latex(question["question"])
-            else:
-                question_parsed = None
+        if question_upstream["question"] is not None:
+            question_upstream_parsed = convert_latex(question_upstream["question"])
+        else:
+            question_upstream_parsed = None
 
-            if question_upstream["question"] is not None:
-                question_upstream_parsed = convert_latex(question_upstream["question"])
-            else:
-                question_upstream_parsed = None
+        if answers and answers[0] is not None:
+            answers_parsed = [convert_latex(a) for a in answers]
+        else:
+            answers_parsed = answers
 
-            if answers and answers[0] is not None:
-                answers_parsed = [convert_latex(a) for a in answers]
-            else:
-                answers_parsed = answers
+        if answers_upstream and answers_upstream[0] is not None:
+            answers_upstream_parsed = [convert_latex(a) for a in answers_upstream]
+        else:
+            answers_upstream_parsed = answers_upstream
 
-            if answers_upstream and answers_upstream[0] is not None:
-                answers_upstream_parsed = [convert_latex(a) for a in answers_upstream]
-            else:
-                answers_upstream_parsed = answers_upstream
-
-            return question_template.render(
-                question=question_parsed,
-                question_upstream=question_upstream_parsed,
-                number=number,
-                layout=metadata["layout"],
-                picture_question=picture_question,
-                answers=answers_parsed,
-                answers_upstream=answers_upstream_parsed,
-                answer_pictures=answer_pictures,
-                alt_text_answers=alt_text_answers,
-                alt_text_question=alt_text_question,
-                has_solution=solution_file.exists(),
-                rationale=rationale if self.config.show_rationale else None,
-            )
+        return question_template.render(
+            question=question_parsed,
+            question_upstream=question_upstream_parsed,
+            number=number,
+            layout=metadata["layout"],
+            picture_question=picture_question,
+            answers=answers_parsed,
+            answers_upstream=answers_upstream_parsed,
+            answer_pictures=answer_pictures,
+            alt_text_answers=alt_text_answers,
+            alt_text_question=alt_text_question,
+            has_solution=solution_file.exists(),
+            rationale=rationale if self.config.show_rationale else None,
+            data_warnings=getattr(self, '_question_data_warnings', {}).get(number, []),
+        )
 
     def __build_question_slide(self, input):
         return self.__build_question(input, template_file="slide/question.html")
@@ -436,6 +446,14 @@ class Build:
                 return self.__ui("missing_description")
         except FileNotFoundError:
             tqdm.write(f"\033[31mPicture #{id} not found\033[0m")
+            # Keep the page usable and make the missing referenced drawing visible.
+            (self.config.p_build_pictures / file).write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="72" viewBox="0 0 240 72">'
+                '<rect x="1" y="1" width="238" height="70" fill="#fff3cd" stroke="#856404"/>'
+                f'<text x="12" y="44" font-family="sans-serif" font-size="20">? {escape(str(id))}</text></svg>',
+                encoding='utf-8',
+            )
+            return f'? {id}'
 
     def __picture_handler(self, id):
         self.config.p_build_pictures.mkdir(parents=True, exist_ok=True)

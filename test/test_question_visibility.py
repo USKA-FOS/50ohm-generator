@@ -15,15 +15,12 @@ from src.config import Config
 @pytest.fixture
 def builder(tmp_path):
     builder = Build.__new__(Build)
-    metadata = tmp_path / 'metadata.json'
-    metadata.write_text(json.dumps({'AA102': {'picture_question': '57'}}))
     assets = tmp_path / 'assets'
     assets.mkdir()
     solutions = tmp_path / 'solutions'
     solutions.mkdir()
     builder.config = SimpleNamespace(
         hide_missing_questions=True,
-        p_data_metadata=metadata,
         p_data_solutions=solutions,
         p_build=tmp_path,
         p_build_assets=assets,
@@ -31,7 +28,7 @@ def builder(tmp_path):
     )
     builder.questions = {
         'AA101': {'question': 'Valid'},
-        'AA102': {'question': ''},
+        'AA102': {'question': '', 'picture_question': '57'},
         'AA103': {'question': '  '},
         'AA104': {'question': None},
         'AA105': {'question': '', 'picture_question': '58'},
