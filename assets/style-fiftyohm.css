@@ -312,6 +312,12 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: 6px;
 }
 
+@media (max-width: 940px) {
+  .header-beta-warning {
+    position: static;
+  }
+}
+
 .header-languages {
   display: flex;
   flex: 0 0 auto;
