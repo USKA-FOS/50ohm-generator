@@ -190,10 +190,13 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .fiftyohm-layout-outer-head {
+  position: relative;
+  z-index: 1030;
   background: #212529;
 }
 
 .header-beta-slot {
+  z-index: 1;
   flex: 0 0 auto;
   margin: 0 8px;
 }
@@ -307,6 +310,12 @@ h1, h2, h3, h4, h5, h6 {
   background: #fff3cd;
   border: 1px solid #ffda6a;
   border-radius: 6px;
+}
+
+@media (max-width: 940px) {
+  .header-beta-warning {
+    position: static;
+  }
 }
 
 .header-languages {
